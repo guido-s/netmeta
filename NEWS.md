@@ -1,3 +1,12 @@
+## netmeta, version 3.9-1 (2026-mm-dd)
+
+### Bug fixes
+
+* `rankogram()`: return all ranking probabilities when treatment ranks are
+  perfectly separated, implementing pull request
+  [#47](https://github.com/guido-s/netmeta/pull/47).
+
+
 ## netmeta, version 3.9-0 (2026-11-23)
 
 ### Major changes
