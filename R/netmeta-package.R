@@ -290,7 +290,7 @@
 #'
 #' @importFrom metafor bldiag contrmat rma.mv rma.uni
 #'
-#' @importFrom Matrix bdiag
+#' @importFrom Matrix bdiag Diagonal Matrix nearPD sparse.model.matrix symmpart
 #'
 #' @importFrom MASS ginv
 #'
@@ -299,10 +299,11 @@
 #' @importFrom mvtnorm rmvnorm
 #'
 #' @importFrom stats as.formula dist hclust optim optimize pchisq prcomp relevel reshape rnorm sd coef glm binomial vcov update fitted residuals quantile setNames model.matrix aggregate
+#' @importFrom stats ARMAacf ave cov2cor formula get_all_vars lm model.frame model.response na.omit na.pass pf plogis pnorm predict pt qlogis qnorm qt sigma toeplitz var
 #'   
 #' @importFrom methods as
 #'
-#' @importFrom utils installed.packages packageDescription capture.output packageVersion combn
+#' @importFrom utils installed.packages packageDescription capture.output packageVersion combn tail
 #' 
 #' @importFrom reshape2 melt
 #'

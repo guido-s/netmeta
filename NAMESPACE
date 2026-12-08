@@ -146,7 +146,14 @@ export(treats)
 export(vikor)
 importFrom(BigDataStatMeth,pseudoinverse)
 importFrom(MASS,ginv)
-importFrom(Matrix,bdiag)
+importFrom(Matrix,
+  Diagonal,
+  Matrix,
+  bdiag,
+  nearPD,
+  sparse.model.matrix,
+  symmpart
+)
 importFrom(colorspace,
   choose_palette,
   diverge_hcl,
@@ -311,19 +318,37 @@ importFrom(methods,as)
 importFrom(mvtnorm,rmvnorm)
 importFrom(reshape2,melt)
 importFrom(stats,
+  ARMAacf,
   aggregate,
   as.formula,
+  ave,
   binomial,
   coef,
+  cov2cor,
   dist,
   fitted,
+  formula,
+  get_all_vars,
   glm,
   hclust,
+  lm,
+  model.frame,
   model.matrix,
+  model.response,
+  na.omit,
+  na.pass,
   optim,
   optimize,
   pchisq,
+  pf,
+  plogis,
+  pnorm,
   prcomp,
+  predict,
+  pt,
+  qlogis,
+  qnorm,
+  qt,
   quantile,
   relevel,
   reshape,
@@ -331,7 +356,10 @@ importFrom(stats,
   rnorm,
   sd,
   setNames,
+  sigma,
+  toeplitz,
   update,
+  var,
   vcov
 )
 importFrom(stringr,
@@ -347,5 +375,6 @@ importFrom(utils,
   combn,
   installed.packages,
   packageDescription,
-  packageVersion
+  packageVersion,
+  tail
 )

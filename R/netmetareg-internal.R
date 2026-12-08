@@ -1,4 +1,7 @@
-# utilities for extracting NMR results #########
+#
+# Utilities for extracting NMR results
+#
+
 nmr_results <- function(x,
                         covar = x$.netmeta$covar,
                         covar.name = x$.netmeta$covar.name) {
@@ -369,25 +372,31 @@ nmr_full_results <- function(x) {
         paste(rownames(dat_se.beta.i), i, sep = sep.trts)
       dat_se.beta <- rbind(dat_se.beta, dat_se.beta.i)
     }
-  } else if(consistency==FALSE){
-    if(assumption=="common"){# common
-      mat_beta<-matrix(nrow = length(x$results[x$results$type =="d","treat"])+1,
-                       ncol=length(x$results[x$results$type =="d","treat"])+1,
-                       data=x$results[x$results$type =="beta","coef"])
-      diag(mat_beta)<-0
-      dimnames(mat_beta)<-list(c(reference.group,x$results[x$results$type =="d","treat"]),
-                               c(reference.group,x$results[x$results$type =="d","treat"]))
-      
-      mat_se.beta<-matrix(nrow = length(x$results[x$results$type =="d","treat"])+1,
-                          ncol=length(x$results[x$results$type =="d","treat"])+1,
-                          data=x$results[x$results$type =="beta","se"])
-      diag(mat_se.beta)<-0
-      dimnames(mat_se.beta)<-list(c(reference.group,x$results[x$results$type =="d","treat"]),
-                                  c(reference.group,x$results[x$results$type =="d","treat"]))
-      
-      # covariances ###############
+  }
+  else if (!consistency) {
+    if (assumption == "common") {
+      mat_beta <-
+        matrix(nrow = length(x$results[x$results$type =="d", "treat"])+1,
+               ncol=length(x$results[x$results$type =="d", "treat"])+1,
+               data=x$results[x$results$type =="beta", "coef"])
+      diag(mat_beta) <- 0
+      dimnames(mat_beta) <-
+        list(c(reference.group,x$results[x$results$type =="d", "treat"]),
+             c(reference.group,x$results[x$results$type =="d", "treat"]))
+      #
+      mat_se.beta <-
+        matrix(nrow = length(x$results[x$results$type =="d", "treat"])+1,
+               ncol=length(x$results[x$results$type =="d", "treat"])+1,
+               data=x$results[x$results$type =="beta", "se"])
+      diag(mat_se.beta) <- 0
+      dimnames(mat_se.beta) <-
+        list(c(reference.group,x$results[x$results$type =="d", "treat"]),
+             c(reference.group,x$results[x$results$type =="d", "treat"]))
+      #
+      # Covariances
+      #
       temp_vcov<-Cov_d_beta <- Cov[!sel.d, sel.d]
-      # rownames(temp_vcov)<-gsub(":.*|`","",rownames(temp_vcov))
+      # rownames(temp_vcov)<-gsub(":.*|`", "",rownames(temp_vcov))
       temp_vcov[reference.group]<-0
       mat_vcov<-as.numeric(temp_vcov)
       names(mat_vcov)<-names(temp_vcov)
@@ -395,29 +404,28 @@ nmr_full_results <- function(x) {
       mat_vcov<-mat_vcov[order(rownames(mat_vcov)),order(colnames(mat_vcov))]
       
       mat_vcov<-as.data.frame(mat_vcov)
-      
-      
-    }else if(assumption=="independent"){
-      mat_beta<-x$results[x$results$type =="beta",c("coef","treat")]
-      mat_se.beta<-x$results[x$results$type =="beta",c("se","treat")]
+    }
+    else if(assumption=="independent"){
+      mat_beta<-x$results[x$results$type =="beta",c("coef", "treat")]
+      mat_se.beta<-x$results[x$results$type =="beta",c("se", "treat")]
       # #reverse direction in case reverse direction occurs in original data
       mat_beta<-rbind.data.frame(mat_beta,
                                  data.frame("coef"=mat_beta$coef,# reversal depends on interpretation of ivals. Which is why users need the ival warning. Treatment direction is reversible
-                                            "treat"=paste(gsub(".*_vs_","",mat_beta$treat), # without the vs this can get messy
-                                                          gsub("_vs_.*","",mat_beta$treat),
+                                            "treat"=paste(gsub(".*_vs_", "",mat_beta$treat), # without the vs this can get messy
+                                                          gsub("_vs_.*", "",mat_beta$treat),
                                                           sep="_vs_")))
       mat_beta$treat<-gsub(".comp_", "", mat_beta$treat) # since i added comp
       mat_beta$treat<-gsub("_vs_", ":", mat_beta$treat) #standardize with treatment effect matrices
       mat_se.beta<-rbind.data.frame(mat_se.beta)
       mat_se.beta<-rbind.data.frame(mat_se.beta,
                                     data.frame("se"=mat_se.beta$se,
-                                               "treat"=paste(gsub(".*_vs_","",mat_se.beta$treat), # without the vs this can get messy
-                                                             gsub("_vs_.*","",mat_se.beta$treat),
+                                               "treat"=paste(gsub(".*_vs_", "",mat_se.beta$treat), # without the vs this can get messy
+                                                             gsub("_vs_.*", "",mat_se.beta$treat),
                                                              sep="_vs_")))
       mat_se.beta$treat<-gsub(".comp_", "", mat_se.beta$treat) # since i added comp
       mat_se.beta$treat<-gsub("_vs_", ":", mat_se.beta$treat) #standardize with treatment effect matrices
-      names(mat_beta)<-c("beta","comparison")
-      names(mat_se.beta)<-c("se.beta","comparison")
+      names(mat_beta)<-c("beta", "comparison")
+      names(mat_se.beta)<-c("se.beta", "comparison")
       
       # it is already a joinable list
       dat_beta<-mat_beta
@@ -425,7 +433,7 @@ nmr_full_results <- function(x) {
       
       # covariances ###############
       temp_vcov<-Cov_beta <- Cov[!sel.d, sel.d]
-      rownames(temp_vcov)<-gsub("\\.comp_|:.*|`","",rownames(temp_vcov))
+      rownames(temp_vcov)<-gsub("\\.comp_|:.*|`", "",rownames(temp_vcov))
       temp_vcov_interactions<-rownames(temp_vcov)
       temp_vcov<-as.data.frame(temp_vcov)
       temp_vcov[colnames(temp_vcov)[!colnames(temp_vcov)%in%temp_vcov_interactions],]<-0 # the dataframe appends rows whereas the matrix will not
@@ -447,23 +455,23 @@ nmr_full_results <- function(x) {
                         v.names = "value", 
                         timevar = "treat", 
                         times = names(mat_vcov))
-      mat_vcov$int_treat1<-gsub(".*_vs_","",mat_vcov$interaction)
-      mat_vcov$int_treat2<-gsub("_vs_.*","",mat_vcov$interaction)
+      mat_vcov$int_treat1<-gsub(".*_vs_", "",mat_vcov$interaction)
+      mat_vcov$int_treat2<-gsub("_vs_.*", "",mat_vcov$interaction)
       
-      mat_vcov$type<-ifelse(mat_vcov$treat==mat_vcov$int_treat1&mat_vcov$treat==mat_vcov$int_treat2,"ref","interim")
+      mat_vcov$type<-ifelse(mat_vcov$treat==mat_vcov$int_treat1&mat_vcov$treat==mat_vcov$int_treat2,"ref", "interim")
       
       interim<-mat_vcov[mat_vcov$type=="interim"&
                           (mat_vcov$treat==mat_vcov$int_treat1|
                              mat_vcov$treat==mat_vcov$int_treat2),
                         !names(mat_vcov)%in%c("type")]
-      names(interim)<-gsub("value","interim",names(interim))
+      names(interim)<-gsub("value", "interim",names(interim))
       
-      ref<-mat_vcov[mat_vcov$type=="ref",!names(mat_vcov)%in%c("treat","type","int_treat1", "int_treat2")]
-      names(ref)<-gsub("value","ref",names(ref))
+      ref<-mat_vcov[mat_vcov$type=="ref",!names(mat_vcov)%in%c("treat", "type", "int_treat1", "int_treat2")]
+      names(ref)<-gsub("value", "ref",names(ref))
       
       comb1<-merge(interim,ref, by.x="int_treat2",by.y="interaction")
       comb1<-merge(comb1,ref, by.x="int_treat1",by.y="interaction")
-      comb1<-merge(comb1,interim, by.x=c("interaction","int_treat1","int_treat2"),by.y=c("interaction","int_treat1","int_treat2"))
+      comb1<-merge(comb1,interim, by.x=c("interaction", "int_treat1", "int_treat2"),by.y=c("interaction", "int_treat1", "int_treat2"))
       comb1<-comb1[comb1$treat.x==comb1$int_treat2,]# only in the same order as the covariate
       
       comb1$cov<-comb1$ref.x+comb1$ref.y+comb1$interim.x-comb1$interim.y
@@ -471,7 +479,7 @@ nmr_full_results <- function(x) {
       combrev<-comb1
       combrev$.comp<-paste(combrev$treat.y,combrev$treat.x,sep=":")#reverse, does not change covariance
       comb1<-rbind(comb1,combrev)
-      dat_cov_d_beta<-unique(comb1[,c(".comp","cov")])
+      dat_cov_d_beta<-unique(comb1[,c(".comp", "cov")])
       names(dat_cov_d_beta)<-c("comparison", "cov")
     }
     
@@ -620,12 +628,10 @@ compare_names <- function(x, reorder = FALSE) {
   return(x)
 }
 
-clean_var_names <- function(nms, covar.name = NULL) {
-  if (is.null(covar.name)) {
-    covar.name <- mynmri$.netmeta$covar.name
-  }
-  pattern <- paste0("`|:", covar.name, "|", covar.name, ":")
-  gsub(pattern, "", nms, fixed = TRUE)
+clean_var_names <- function(nms, covar.name) {
+  nms <- gsub("`", "", nms, fixed = TRUE)
+  nms <- gsub(paste0(":", covar.name), "", nms, fixed = TRUE)
+  gsub(paste0(covar.name, ":"), "", nms, fixed = TRUE)
 }
 
 get_blup <- function(netmetareg_obj) {
@@ -637,7 +643,7 @@ get_blup <- function(netmetareg_obj) {
   # Split the netmeta comparison names by ":" and convert the resulting list to a matrix. update comparison name to match matrix friendly abbreviated names
   comp_tbl <- data.frame(comparisons = netmetareg_obj$.netmeta$x$comparisons)
   comp_tbl <- cbind.data.frame(comp_tbl, do.call(rbind.data.frame, strsplit(comp_tbl$comparisons, ":")))
-  names(comp_tbl)<-c("comparisons","treat1","treat2")
+  names(comp_tbl)<-c("comparisons", "treat1", "treat2")
   comp_tbl$treat1<-make.names(treats(comp_tbl$treat1, netmetareg_obj$.netmeta$nchar.trts))
   comp_tbl$treat2<-make.names(treats(comp_tbl$treat2, netmetareg_obj$.netmeta$nchar.trts))
   comp_tbl$comparisons_new<-paste0(comp_tbl$treat1,":",comp_tbl$treat2)
@@ -674,7 +680,7 @@ get_blup <- function(netmetareg_obj) {
     withZ_slope<-FALSE
     Z_slope<-matrix(0,nrow = nrow(netmetareg_obj$X), ncol=length(comp_tbl$comparisons_new))
     D<-(0 * diag(length(comp_tbl$comparisons_new)))
-    rownames(D)<-colnames(D)<-colnames(Z_slope)<-paste0(".comp_",gsub(":","_vs_",comp_tbl$comparisons_new),":Ival")
+    rownames(D)<-colnames(D)<-colnames(Z_slope)<-paste0(".comp_",gsub(":", "_vs_",comp_tbl$comparisons_new),":Ival")
   }
   
 
@@ -727,15 +733,15 @@ get_blup <- function(netmetareg_obj) {
     V_joint <- cbind(V_joint, matrix(0, nrow = nrow(V_joint), ncol = length(missing.design), dimnames = list(NULL, missing.design)))
     V_joint <- rbind(V_joint, matrix(0, ncol = ncol(V_joint), nrow = length(missing.design), dimnames = list(missing.design,NULL)))
     V_joint<-V_joint[rev(order(colnames(V_joint))),rev(order(colnames(V_joint)))]
-    int_fixed[gsub(":.*","",missing.design)]<-0
+    int_fixed[gsub(":.*", "",missing.design)]<-0
     n_FE<-(length(all_trts))*2
   } else if(netmetareg_obj$.netmeta$assumption=="independent" & netmetareg_obj$.netmeta$consistency==FALSE){
-    design.cols<-paste0("`.comp_",gsub(":","_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
+    design.cols<-paste0("`.comp_",gsub(":", "_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
     missing.design <- setdiff(design.cols, colnames(V_joint))
     V_joint <- cbind(V_joint, matrix(0, nrow = nrow(V_joint), ncol = length(missing.design), dimnames = list(NULL, missing.design)))
     V_joint <- rbind(V_joint, matrix(0, ncol = ncol(V_joint), nrow = length(missing.design), dimnames = list(missing.design,NULL)))
     V_joint<-V_joint[rev(order(colnames(V_joint))),rev(order(colnames(V_joint)))]
-    int_fixed[gsub(":.*","",missing.design)]<-NA
+    int_fixed[gsub(":.*", "",missing.design)]<-NA
     n_FE<-(length(all_trts))*2
   } else {
     n_FE<-length(netmetareg_obj$beta)
@@ -795,11 +801,12 @@ get_blup <- function(netmetareg_obj) {
         names(var_nu)<-all_trts
       }
       
-    } else{
+    }
+    else{
       se_int_ranef<- rep(0, length(comp_tbl$comparisons_new))
       cov_int_ranef_fixed<- rep(0, length(comp_tbl$comparisons_new))
       cov_TE_ranef<- rep(0, length(comp_tbl$comparisons_new))
-      names(se_int_ranef)<-names(cov_int_ranef_fixed)<-names(cov_TE_ranef)<-paste0("`.comp_",gsub(":","_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
+      names(se_int_ranef)<-names(cov_int_ranef_fixed)<-names(cov_TE_ranef)<-paste0("`.comp_",gsub(":", "_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
       
       
       var_nu <- sapply(rownames(V_joint)[ntrt:nrow(V_joint)], function(x) {
@@ -811,7 +818,7 @@ get_blup <- function(netmetareg_obj) {
     
     if (length(var_nu)==1){
       var_nu<-rep(var_nu,length(comp_tbl$comparisons_new))
-      names(var_nu)<-paste0("`.comp_",gsub(":","_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
+      names(var_nu)<-paste0("`.comp_",gsub(":", "_vs_",comp_tbl$comparisons_new),":Ival:",covar.name,"`")
     }
   }
   
@@ -821,8 +828,6 @@ get_blup <- function(netmetareg_obj) {
     se_int_fixed<-rep(se_int_fixed,ntrt-1)
     names(int_fixed)<-names(se_int_fixed)<-all_trts
   }
-  
-  
   
   res_list <- list(
     nu = BLUPE_int,
@@ -851,25 +856,28 @@ get_blup <- function(netmetareg_obj) {
   if(netmetareg_obj$.netmeta$consistency==TRUE){
     pred$treat2<-netmetareg_obj$.netmeta$reference.group
   } else {
-    pred$treat2<-gsub("_vs_.*|.Ival|.comp_","",pred$treat1)
-    pred$treat1<-gsub(".*_vs_|.Ival|.comp_","",pred$treat1)
+    pred$treat2<-gsub("_vs_.*|.Ival|.comp_", "",pred$treat1)
+    pred$treat1<-gsub(".*_vs_|.Ival|.comp_", "",pred$treat1)
   }
   # align with treat transformation in netmetareg
   pred$treat1 <- make.names(pred$treat1)
   pred$treat2 <- make.names(pred$treat2)
-  
+  #
   return(list(pred = pred, V_joint = V_joint))
 }
 
 nmr_full_results_new <- function(netmetareg_obj) {
+  # Get rid of warning "no visible binding for global variable"
+  #
+  treat1 <- treat2 <- nu <- se_nu <- var_nu <- se.beta <- var.beta <- NULL
   
-  reference.group<-netmetareg_obj$.netmeta$reference.group#make.names(netmetareg_obj$.netmeta$reference.group)
-  covar.name<-make.names(netmetareg_obj$.netmeta$covar.name)
+  reference.group <- netmetareg_obj$.netmeta$reference.group # make.names(netmetareg_obj$.netmeta$reference.group)
+  covar.name <- make.names(netmetareg_obj$.netmeta$covar.name)
   
-  Z_slope<-netmetareg_obj$Z_slope
+  Z_slope <- netmetareg_obj$Z_slope
   withZ_slope<-ifelse(is.null(Z_slope),FALSE,TRUE)
   
-  # obtain per‑treatment totals and their SEs
+  # Obtain per‑treatment totals and their SEs
   nu_res <- get_blup(netmetareg_obj)
   nu_df <- as.data.frame(nu_res$pred)
   if(netmetareg_obj$.netmeta$consistency){
@@ -881,7 +889,7 @@ nmr_full_results_new <- function(netmetareg_obj) {
   # add a null row for reference
   nu_df[reference.group,]<-NA
   nu_df[reference.group, sapply(nu_df, is.numeric)] <- lapply(nu_df[reference.group, sapply(nu_df, is.numeric)], function(x) ifelse(is.na(x), 0,x))
-  nu_df[reference.group,c("treat1","treat2")]<-reference.group
+  nu_df[reference.group,c("treat1", "treat2")]<-reference.group
   mu_df[reference.group,]<-c(0,0)
   names(mu_df)<-c("mu", "se_mu")
   
@@ -896,8 +904,8 @@ nmr_full_results_new <- function(netmetareg_obj) {
     rownames(V_joint)<-c(rownames(nu_res$V_joint),reference.group)
     colnames(V_joint)<-c(colnames(nu_res$V_joint),reference.group)
   }
-  colnames(V_joint) <- gsub("`","", colnames(V_joint))
-  rownames(V_joint) <- gsub("`","", rownames(V_joint))
+  colnames(V_joint) <- gsub("`", "", colnames(V_joint))
+  rownames(V_joint) <- gsub("`", "", rownames(V_joint))
   
   # ordered pairs (treat1, treat2)
   res_beta <- data.frame()
@@ -990,8 +998,8 @@ nmr_full_results_new <- function(netmetareg_obj) {
     merge(res_beta, by=c("treat1", "treat2"), all.x = TRUE)
 }
 
-
-# utilities for implementing NMR ######################
+#
+#
 mkIval <- function(x) {
   # Create directionality parameter as treatment order
   #
@@ -1183,8 +1191,10 @@ stop(paste0("Cannot find the object/variable ('",
   if (checknumeric && !is.null(out) && !is.list(out) && !is.numeric(out[1])) 
     stop(paste0("The object/variable specified for the '", 
                             x, "' argument is not numeric."), call. = FALSE)
+  #
   return(out)
 }
+
 .process.G.afterrmna <- function (mf.g, g.nlevels, g.levels, g.values, struct, formula, 
                                   tau2, rho, Z.G1, Z.G2, isG, sparse, distspec, check.k.gtr.1, 
                                   verbose) {
@@ -1480,17 +1490,17 @@ stop(paste0("Cannot find the object/variable ('",
     G[g.levels.r, ] <- 0
     G[, g.levels.r] <- 0
     tau2[g.levels.r] <- 0
-    warning(mstyle$warning(paste0("Fixed ", ifelse(isG, "tau2", 
-                                                   "gamma2"), " to 0 for removed level(s).")), call. = FALSE)
+    warning(paste0("Fixed ", ifelse(isG, "tau2", 
+                                    "gamma2"), " to 0 for removed level(s)."), call. = FALSE)
   }
   if (any(g.levels.r) && struct == "UN") {
     G[g.levels.r, ] <- 0
     G[, g.levels.r] <- 0
     tau2[g.levels.r] <- 0
     rho <- G[lower.tri(G)]
-    warning(mstyle$warning(paste0("Fixed ", ifelse(isG, "tau2", 
-                                                   "gamma2"), " and corresponding ", ifelse(isG, "rho", 
-                                                                                            "phi"), " value(s) to 0 for removed level(s).")), 
+    warning(paste0("Fixed ", ifelse(isG, "tau2", 
+                                    "gamma2"), " and corresponding ", ifelse(isG, "rho", 
+                                                                             "phi"), " value(s) to 0 for removed level(s)."), 
             call. = FALSE)
   }
   if (any(g.levels.r) && struct == "UNR") {
@@ -1498,8 +1508,8 @@ stop(paste0("Cannot find the object/variable ('",
     G[, g.levels.r] <- 0
     diag(G) <- tau2
     rho <- G[lower.tri(G)]
-    warning(mstyle$warning(paste0("Fixed ", ifelse(isG, "rho", 
-                                                   "phi"), " value(s) to 0 for removed level(s).")), 
+    warning(paste0("Fixed ", ifelse(isG, "rho", 
+                                    "phi"), " value(s) to 0 for removed level(s)."), 
             call. = FALSE)
   }
   if (g.nlevels.f[1] == 2) {
@@ -1511,118 +1521,155 @@ stop(paste0("Cannot find the object/variable ('",
       rho <- 0
   }
   return(list(mf.g = mf.g, g.nlevels = g.nlevels, g.nlevels.f = g.nlevels.f, 
-              g.levels = g.levels, g.levels.f = g.levels.f, g.levels.r = g.levels.r, 
+              g.levels = g.levels, g.levels.f = g.levels.f,
+              g.levels.r = g.levels.r, 
               g.levels.k = g.levels.k, g.levels.comb.k = g.levels.comb.k, 
               tau2 = tau2, rho = rho, G = G, Dmat = Dmat, rho.init = rho.init))
 }
-.process.G.aftersub <-function (mf.g, struct, formula, tau2, rho, isG, k, sparse, verbose) {
-  
+
+.process.G.aftersub <-function (mf.g, struct, formula, tau2, rho,
+                                isG, k, sparse, verbose) {
   if (verbose > 1) 
-    message(mstyle$message(paste0("Processing '", paste0(formula, 
-                                                         collapse = ""), "' term (#1) ...")))
+    message(paste0("Processing '",
+                  paste0(formula, collapse = ""),
+                  "' term (#1) ..."))
+  #
   nvars <- ncol(mf.g)
+  #
   if (is.element(struct, c("CS", "HCS", "UN", "UNR", "AR", 
-                           "HAR", "CAR", "ID", "DIAG", "PHYBM", "PHYPL", "PHYPD")) && 
+                           "HAR", "CAR", "ID", "DIAG", "PHYBM", "PHYPL",
+                           "PHYPD")) && 
       sum(sapply(mf.g, NCOL)) != 2) 
-    stop(paste0("Only a single inner variable allowed for an '~ inner | outer' term when 'struct=\"", 
-                            struct, "\"'."), call. = FALSE)
+    stop(paste0("Only a single inner variable allowed for an ",
+                "'~ inner | outer' term when 'struct=\"", 
+                struct, "\"'."),
+         call. = FALSE)
+  #
   g.names <- names(mf.g)
+  #
   if (is.element(struct, c("CAR"))) {
     if (!is.numeric(mf.g[[1]])) 
-      stop("Inner variable in '~ inner | outer' term must be numeric for 'struct=\"CAR\"'.", 
+      stop("Inner variable in '~ inner | outer' term must be ",
+           "numeric for 'struct=\"CAR\"'.", 
            call. = FALSE)
+    #
     g.values <- sort(unique(round(mf.g[[1]], digits = 8L)))
   }
   else {
     g.values <- NULL
   }
+  #
   if (is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
-                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN", "GDIAG"))) {
+                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN",
+                           "GDIAG"))) {
     mf.g <- data.frame(mf.g[-nvars], outer = factor(mf.g[[nvars]]))
   }
   else {
     mf.g <- data.frame(inner = factor(mf.g[[1]]), outer = factor(mf.g[[2]]))
   }
+  #
   if (anyNA(mf.g)) 
     stop("No NAs allowed in variables specified via the 'random' argument.", 
          call. = FALSE)
+  #
   if (is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
-                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN", "GDIAG"))) {
-    g.nlevels <- c(length(unique(apply(mf.g[-nvars], 1, paste, 
-                                       collapse = " + "))), length(unique(mf.g[[nvars]])))
+                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN",
+                           "GDIAG"))) {
+    g.nlevels <-
+      c(length(unique(apply(mf.g[-nvars], 1, paste, collapse = " + "))),
+        length(unique(mf.g[[nvars]])))
   }
   else {
     g.nlevels <- c(length(unique(mf.g[[1]])), length(unique(mf.g[[2]])))
   }
+  #
   if (is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
-                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN", "GDIAG"))) {
-    g.levels <- list(sort(unique(apply(mf.g[-nvars], 1, paste, 
-                                       collapse = " + "))), sort(unique((mf.g[[nvars]]))))
+                           "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN",
+                           "GDIAG"))) {
+    g.levels <-
+      list(sort(unique(apply(mf.g[-nvars], 1, paste, collapse = " + "))),
+           sort(unique((mf.g[[nvars]]))))
   }
   else {
     g.levels <- list(as.character(sort(unique(mf.g[[1]]))), 
                      as.character(sort(unique(mf.g[[2]]))))
   }
+  #
   if (is.element(struct, c("CS", "ID", "AR", "CAR", "SPEXP", 
                            "SPGAU", "SPLIN", "SPRAT", "SPSPH", "PHYBM", "PHYPL", 
                            "PHYPD"))) {
     tau2s <- 1
     rhos <- 1
   }
+  #
   if (is.element(struct, c("HCS", "DIAG", "HAR"))) {
     tau2s <- g.nlevels[1]
     rhos <- 1
   }
+  #
   if (struct == "UN") {
     tau2s <- g.nlevels[1]
     rhos <- ifelse(g.nlevels[1] > 1, g.nlevels[1] * (g.nlevels[1] - 
                                                        1)/2, 1)
   }
+  #
   if (struct == "UNR") {
     tau2s <- 1
     rhos <- ifelse(g.nlevels[1] > 1, g.nlevels[1] * (g.nlevels[1] - 
                                                        1)/2, 1)
   }
+  #
   if (struct == "GEN") {
     p <- nvars - 1
     tau2s <- p
     rhos <- ifelse(p > 1, p * (p - 1)/2, 1)
   }
+  #
   if (struct == "GDIAG") {
     p <- nvars - 1
     tau2s <- p
     rhos <- 1
   }
+  #
   if (is.null(tau2)) 
     tau2 <- rep(NA_real_, tau2s)
   if (is.null(rho)) 
     rho <- rep(NA_real_, rhos)
+  #
   tau2 <- .expand1(tau2, tau2s)
   rho <- .expand1(rho, rhos)
+  #
   if (length(tau2) != tau2s) 
-    stop(paste0("Length of the ", ifelse(isG, 
-                                                     "tau2", "gamma2"), " argument (", length(tau2), ") does not match the actual number of variance components (", 
-                            tau2s, ")."), call. = FALSE)
+    stop(paste0("Length of the ",
+                ifelse(isG, "tau2", "gamma2"), " argument (", length(tau2),
+                ") does not match the actual number of variance components (", 
+                tau2s, ")."),
+         call. = FALSE)
   if (length(rho) != rhos) 
-    stop(paste0("Length of the ", ifelse(isG, 
-                                                     "rho", "phi"), " argument (", length(rho), ") does not match the actual number of correlations (", 
-                            rhos, ")."), call. = FALSE)
+    stop(paste0("Length of the ", ifelse(isG, "rho", "phi"),
+                " argument (", length(rho),
+                ") does not match the actual number of correlations (", 
+                rhos, ")."),
+         call. = FALSE)
   if (any(tau2 < 0, na.rm = TRUE)) 
-    stop(paste0("Specified value(s) of ", ifelse(isG, 
-                                                             "tau2", "gamma2"), " must be >= 0."), call. = FALSE)
+    stop(paste0("Specified value(s) of ", ifelse(isG, "tau2", "gamma2"),
+                " must be >= 0."), call. = FALSE)
   if (is.element(struct, c("CAR")) && any(rho > 1 | rho < 0, 
                                           na.rm = TRUE)) 
-    stop(paste0("Specified value(s) of ", ifelse(isG, 
-                                                             "rho", "phi"), " must be in [0,1]."), call. = FALSE)
+    stop(paste0("Specified value(s) of ", ifelse(isG, "rho", "phi"),
+                " must be in [0,1]."), call. = FALSE)
   if (is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
-                           "SPSPH", "PHYPL", "PHYPD")) && any(rho < 0, na.rm = TRUE)) 
-    stop(paste0("Specified value(s) of ", ifelse(isG, 
-                                                             "rho", "phi"), " must be >= 0."), call. = FALSE)
+                           "SPSPH", "PHYPL", "PHYPD")) &&
+      any(rho < 0, na.rm = TRUE)) 
+    stop(paste0("Specified value(s) of ", ifelse(isG, "rho", "phi"),
+                " must be >= 0."), call. = FALSE)
   if (!is.element(struct, c("CAR", "SPEXP", "SPGAU", "SPLIN", 
-                            "SPRAT", "SPSPH", "PHYBM", "PHYPL", "PHYPD")) && any(rho > 
-                                                                                 1 | rho < -1, na.rm = TRUE)) 
-    stop(paste0("Specified value(s) of ", ifelse(isG, 
-                                                             "rho", "phi"), " must be in [-1,1]."), call. = FALSE)
+                            "SPRAT", "SPSPH", "PHYBM", "PHYPL", "PHYPD")) &&
+      any(rho > 1 | rho < -1, na.rm = TRUE)) 
+    stop(paste0("Specified value(s) of ", ifelse(isG, "rho", "phi"),
+                " must be in [-1,1]."),
+         call. = FALSE)
+  #
   if (is.element(struct, c("CS", "HCS", "UN", "UNR", "AR", 
                            "HAR", "CAR", "ID", "DIAG"))) {
     if (g.nlevels[1] == 1) {
@@ -1637,6 +1684,7 @@ stop(paste0("Cannot find the object/variable ('",
       }
     }
   }
+  #
   if (is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
                            "SPSPH", "PHYBM", "PHYPL", "PHYPD"))) {
     if (sparse) {
@@ -1646,6 +1694,7 @@ stop(paste0("Cannot find the object/variable ('",
       Z.G1 <- diag(1, nrow = k, ncol = k)
     }
   }
+  #
   if (is.element(struct, c("GEN", "GDIAG"))) {
     if (sparse) {
       Z.G1 <- Matrix(as.matrix(mf.g[-nvars]), sparse = TRUE)
@@ -1654,6 +1703,7 @@ stop(paste0("Cannot find the object/variable ('",
       Z.G1 <- as.matrix(mf.g[-nvars])
     }
   }
+  #
   if (g.nlevels[2] == 1) {
     Z.G2 <- cbind(rep(1, k))
   }
@@ -1665,14 +1715,17 @@ stop(paste0("Cannot find the object/variable ('",
       Z.G2 <- model.matrix(~0 + mf.g[[nvars]])
     }
   }
+  #
   attr(Z.G1, "assign") <- NULL
   attr(Z.G1, "contrasts") <- NULL
   attr(Z.G2, "assign") <- NULL
   attr(Z.G2, "contrasts") <- NULL
+  #
   return(list(mf.g = mf.g, g.names = g.names, g.nlevels = g.nlevels, 
               g.levels = g.levels, g.values = g.values, tau2s = tau2s, 
               rhos = rhos, tau2 = tau2, rho = rho, Z.G1 = Z.G1, Z.G2 = Z.G2))
 }
+
 .anyNAv <-function (x) {
   k <- nrow(x)
   not.na <- not.na.diag <- !is.na(diag(x))
@@ -1720,7 +1773,6 @@ stop(paste0("Cannot find the object/variable ('",
 }
 
 .set.btt <- function (btt, p, int.incl, Xnames, fixed = FALSE) {
-  
   if (missing(btt) || is.null(btt)) {
     if (p > 1L) {
       if (int.incl) {
@@ -1746,22 +1798,29 @@ stop(paste0("Cannot find the object/variable ('",
       if (any(btt < 0) && any(btt > 0)) 
         stop("Cannot mix positive and negative 'btt' values.", 
              call. = FALSE)
+      #
       btt <- seq_len(p)[btt]
       btt <- btt[!is.na(btt)]
+      #
       if (length(btt) == 0L) 
         stop("Non-existent coefficient(s) specified via 'btt'.", 
              call. = FALSE)
     }
   }
+  #
   return(btt)
 }
+
 .expand1 <-function (x, k) {
   if (is.list(k)) 
     k <- max(lengths(k, use.names = FALSE))
+  #
   if (length(x) == 1L) 
     x <- rep(x, k)
+  #
   return(x)
 }
+
 .chkopt <-function (optimizer, optcontrol, ineq = FALSE) {
   
   if (optimizer == "nloptr" && !is.element("algorithm", names(optcontrol))) {
@@ -1868,10 +1927,15 @@ stop(paste0("Cannot find the object/variable ('",
   if (is.element(optimizer, c("constrOptim.nl", "auglag"))) {
     par.arg <- "par"
     optimizer <- paste0("alabama::", optimizer)
+    #
     if ("control.outer" %in% names(optcontrol)) {
-      control.outer <- paste0("control.outer=list(", paste(names(optcontrol$control.outer), 
-                                                           unlist(optcontrol$control.outer), sep = "=", 
-                                                           collapse = ", "), ")")
+      control.outer <-
+        paste0(
+          "control.outer=list(",
+          paste(
+            names(optcontrol$control.outer), 
+            unlist(optcontrol$control.outer), sep = "=", 
+            collapse = ", "), ")")
       ctrl.arg <- paste0(", control.optim=optcontrol, ", 
                          control.outer)
       optcontrol$control.outer <- NULL
@@ -1880,80 +1944,110 @@ stop(paste0("Cannot find the object/variable ('",
       ctrl.arg <- ", control.optim=optcontrol, control.outer=list(trace=FALSE)"
     }
   }
+  #
   if (optimizer == "Rcgmin") {
     par.arg <- "par"
     optimizer <- "optimx::Rcgmin"
     ctrl.arg <- ", gr='grnd', control=optcontrol"
   }
+  #
   if (optimizer == "Rvmmin") {
     par.arg <- "par"
     optimizer <- "optimx::Rvmmin"
     ctrl.arg <- ", gr='grnd', control=optcontrol"
   }
+  #
   if (optimizer == "optimParallel") {
     par.arg <- "par"
     optimizer <- "optimParallel::optimParallel"
     ctrl.arg <- ", control=optcontrol, parallel=parallel"
   }
+  #
   return(list(optimizer = optimizer, optcontrol = optcontrol, 
               par.arg = par.arg, ctrl.arg = ctrl.arg))
 }
 
-.chkconv <-function (optimizer, opt.res, optcontrol, fun, verbose, paronly = TRUE) {
+.chkconv <- function(optimizer, opt.res, optcontrol, fun, verbose,
+                     paronly = TRUE) {
   
   if (optimizer == "optimParallel::optimParallel" && verbose) {
     tmp <- capture.output(print(opt.res$loginfo))
     print(tmp)
   }
+  #
   if (inherits(opt.res, "try-error")) 
     stop(paste0("Error during the optimization."), 
          call. = FALSE)
+  #
   if (optimizer == "lbfgsb3c::lbfgsb3c" && is.null(opt.res$convergence)) 
     opt.res$convergence <- -99
-  if (is.element(optimizer, c("optim", "constrOptim", "nlminb", 
-                              "dfoptim::hjk", "dfoptim::nmk", "lbfgsb3c::lbfgsb3c", 
-                              "subplex::subplex", "BB::BBoptim", "Rsolnp::solnp", "alabama::constrOptim.nl", 
-                              "alabama::auglag", "optimx::Rcgmin", "optimx:Rvmmin", 
-                              "optimParallel::optimParallel")) && opt.res$convergence != 
-      0) 
-    stop(paste0("Optimizer (", optimizer, ") did not achieve convergence (convergence = ", 
-                            opt.res$convergence, ")."), call. = FALSE)
+  #
+  if (is.element(optimizer,
+                 c("optim", "constrOptim", "nlminb", 
+                   "dfoptim::hjk", "dfoptim::nmk", "lbfgsb3c::lbfgsb3c", 
+                   "subplex::subplex", "BB::BBoptim", "Rsolnp::solnp",
+                   "alabama::constrOptim.nl", 
+                   "alabama::auglag", "optimx::Rcgmin", "optimx:Rvmmin", 
+                   "optimParallel::optimParallel")) && opt.res$convergence != 0) 
+    stop(paste0("Optimizer (", optimizer,
+                ") did not achieve convergence (convergence = ",
+                opt.res$convergence, ")."),
+         call. = FALSE)
+  #
   if (is.element(optimizer, c("dfoptim::mads")) && opt.res$convergence > 
       optcontrol$tol) 
-    stop(paste0("Optimizer (", optimizer, ") did not achieve convergence (convergence = ", 
-                            opt.res$convergence, ")."), call. = FALSE)
+    stop(paste0("Optimizer (", optimizer,
+                ") did not achieve convergence (convergence = ", 
+                opt.res$convergence, ")."),
+         call. = FALSE)
+  #
   if (is.element(optimizer, c("minqa::uobyqa", "minqa::newuoa", 
                               "minqa::bobyqa")) && opt.res$ierr != 0) 
-    stop(paste0("Optimizer (", optimizer, ") did not achieve convergence (ierr = ", 
-                            opt.res$ierr, ")."), call. = FALSE)
-  if (optimizer == "nloptr::nloptr" && !(opt.res$status >= 
-                                         1 && opt.res$status <= 4)) 
-    stop(paste0("Optimizer (", optimizer, ") did not achieve convergence (status = ", 
-                            opt.res$status, ")."), call. = FALSE)
+    stop(paste0("Optimizer (", optimizer,
+                ") did not achieve convergence (ierr = ", 
+                opt.res$ierr, ")."),
+         call. = FALSE)
+  #
+  if (optimizer == "nloptr::nloptr" &&
+      !(opt.res$status >=  1 && opt.res$status <= 4)) 
+    stop(paste0("Optimizer (", optimizer,
+                ") did not achieve convergence (status = ", 
+                opt.res$status, ")."), call. = FALSE)
+  #
   if (optimizer == "ucminf::ucminf" && !(opt.res$convergence == 
                                          1 || opt.res$convergence == 2)) 
-    stop(paste0("Optimizer (", optimizer, ") did not achieve convergence (convergence = ", 
-                            opt.res$convergence, ")."), call. = FALSE)
+    stop(paste0("Optimizer (", optimizer,
+                ") did not achieve convergence (convergence = ", 
+                opt.res$convergence, ")."), call. = FALSE)
+  #
   if (verbose > 2) {
     cat("\n")
     tmp <- capture.output(print(opt.res))
     print(tmp)
   }
+  #
   if (optimizer == "nloptr::nloptr") 
     opt.res$par <- opt.res$solution
+  #
   if (optimizer == "nlm") 
     opt.res$par <- opt.res$estimate
+  #
   if (optimizer == "Rsolnp::solnp") 
     opt.res$par <- opt.res$pars
+  #
   if (is.element(optimizer, c("nlminb", "nloptr::nloptr"))) 
     opt.res$value <- opt.res$objective
+  #
   if (is.element(optimizer, c("minqa::uobyqa", "minqa::newuoa", 
                               "minqa::bobyqa"))) 
     opt.res$value <- opt.res$fval
+  #
   if (optimizer == "nlm") 
     opt.res$value <- opt.res$minimum
+  #
   if (optimizer == "Rsolnp::solnp") 
     opt.res$value <- tail(opt.res$values, 1)
+  #
   if (paronly) {
     return(opt.res$par)
   }
@@ -1998,11 +2092,13 @@ stop(paste0("Cannot find the object/variable ('",
     }
     v <- ifelse(v <= .Machine$double.eps * 10, 0, v)
   }
+  #
   ncol.Z1 <- ncol(Z1)
   if (struct == "CS") {
     E <- matrix(r * v, nrow = ncol.Z1, ncol = ncol.Z1)
     diag(E) <- v
   }
+  #
   if (struct == "HCS") {
     E <- matrix(r, nrow = ncol.Z1, ncol = ncol.Z1)
     diag(E) <- 1
@@ -2010,6 +2106,7 @@ stop(paste0("Cannot find the object/variable ('",
       E %*% diag(sqrt(v), nrow = ncol.Z1, ncol = ncol.Z1)
     diag(E) <- v
   }
+  #
   if (is.element(struct, c("UN", "GEN"))) {
     if (cholesky) {
       E <- .con.vcov.UN.chol(v, r)
@@ -2025,6 +2122,7 @@ stop(paste0("Cannot find the object/variable ('",
       r <- cov2cor(E)[lower.tri(E)]
     }
   }
+  #
   if (struct == "UNR") {
     if (cholesky) {
       E <- .con.vcov.UNR.chol(v, r)
@@ -2040,11 +2138,14 @@ stop(paste0("Cannot find the object/variable ('",
       r <- cov2cor(E)[lower.tri(E)]
     }
   }
+  #
   if (struct == "GDIAG") {
     E <- diag(v, nrow = length(v), ncol = length(v))
   }
+  #
   if (is.element(struct, c("ID", "DIAG"))) 
     E <- diag(v, nrow = ncol.Z1, ncol = ncol.Z1)
+  #
   if (struct == "AR") {
     if (ncol.Z1 > 1) {
       E <- toeplitz(ARMAacf(ar = r, lag.max = ncol.Z1 - 
@@ -2058,6 +2159,7 @@ stop(paste0("Cannot find the object/variable ('",
                  ncol = ncol.Z1)
     diag(E) <- v
   }
+  #
   if (struct == "HAR") {
     if (ncol.Z1 > 1) {
       E <- toeplitz(ARMAacf(ar = r, lag.max = ncol.Z1 - 
@@ -2070,6 +2172,7 @@ stop(paste0("Cannot find the object/variable ('",
       E %*% diag(sqrt(v), nrow = ncol.Z1, ncol = ncol.Z1)
     diag(E) <- v
   }
+  #
   if (struct == "CAR") {
     if (ncol.Z1 > 1) {
       E <- outer(values, values, function(x, y) r^(abs(x - 
@@ -2083,40 +2186,53 @@ stop(paste0("Cannot find the object/variable ('",
                  ncol = ncol.Z1)
     diag(E) <- v
   }
+  #
   if (struct == "SPEXP") 
     E <- v * exp(-Dmat/r) * tcrossprod(Z2)
+  #
   if (struct == "SPGAU") 
     E <- v * exp(-Dmat^2/r^2) * tcrossprod(Z2)
+  #
   if (struct == "SPLIN") 
     E <- v * ((1 - Dmat/r) * I(Dmat < r)) * tcrossprod(Z2)
+  #
   if (struct == "SPRAT") 
     E <- v * (1 - (Dmat/r)^2/(1 + (Dmat/r)^2)) * tcrossprod(Z2)
-  if (struct == "SPSPH") 
-    E <- v * ((1 - 3/2 * Dmat/r + 1/2 * (Dmat/r)^3) * I(Dmat < 
-                                                          r)) * tcrossprod(Z2)
+  #
+  if (struct == "SPSPH") {
+    E <-
+      v * ((1 - 3/2 * Dmat/r + 1/2 * (Dmat/r)^3) * I(Dmat < r)) * tcrossprod(Z2)
+  }
+  #
   if (struct == "PHYBM") {
     r <- max(Dmat)
     E <- 1 - Dmat/r
     E <- v * E * tcrossprod(Z2)
   }
+  #
   if (struct == "PHYPL") {
     E <- r * (1 - Dmat/max(Dmat))
     diag(E) <- 1
     E[Dmat == 0] <- 1
     E <- v * E * tcrossprod(Z2)
   }
+  #
   if (struct == "PHYPD") {
     E <- 1 - Dmat/max(Dmat)
     E <- v * E^r * tcrossprod(Z2)
   }
+  #
   if (!is.element(struct, c("SPEXP", "SPGAU", "SPLIN", "SPRAT", 
-                            "SPSPH", "PHYBM", "PHYPL", "PHYPD", "GEN", "GDIAG")) && 
+                            "SPSPH", "PHYBM", "PHYPL", "PHYPD",
+                            "GEN", "GDIAG")) && 
       any(levels.r)) {
     E[levels.r, ] <- 0
     E[, levels.r] <- 0
   }
+  #
   if (sparse) 
     E <- Matrix(E, sparse = TRUE)
+  #
   return(list(v = v, r = r, E = E))
 }
 
@@ -2125,21 +2241,23 @@ stop(paste0("Cannot find the object/variable ('",
   if (is.null(ids) || is.null(vcvals)) 
     return(vcvals)
   if (length(ids) != length(vcvals)) {
-    
     stop(paste0("Length of 'vccon$", vcname, 
-                            "' (", length(ids), ") does not match the length of ", 
-                            vcname, " (", length(vcvals), ")."), call. = FALSE)
+                "' (", length(ids), ") does not match the length of ", 
+                vcname, " (", length(vcvals), ")."), call. = FALSE)
   }
-  for (id in unique(ids)) vcvals[ids == id] <- mean(vcvals[ids == 
-                                                             id], na.rm = TRUE)
+  #
+  for (id in unique(ids))
+    vcvals[ids == id] <- mean(vcvals[ids == id], na.rm = TRUE)
+  #
   vcvals[is.nan(vcvals)] <- NA_real_
+  #
   return(vcvals)
 }
 
 .chksubset <- function (x, k, stoponk0 = TRUE) {
   if (is.null(x)) 
     return(x)
-  
+  #
   argname <- deparse(substitute(x))
   if (length(x) == 0L) 
     stop(paste0("Argument '", argname, "' is of length 0."), 
@@ -2150,11 +2268,12 @@ stop(paste0("Cannot find the object/variable ('",
   if (is.logical(x)) {
     if (length(x) != k) 
       stop(paste0("Length of the '", argname, 
-                              "' argument (", length(x), ") is not of length k = ", 
-                              k, "."), call. = FALSE)
+                  "' argument (", length(x), ") is not of length k = ", 
+                  k, "."), call. = FALSE)
     if (anyNA(x)) 
       x[is.na(x)] <- FALSE
   }
+  #
   if (is.numeric(x)) {
     if (anyNA(x)) 
       x <- x[!is.na(x)]
@@ -2162,18 +2281,18 @@ stop(paste0("Cannot find the object/variable ('",
     x <- x[x != 0L]
     if (any(x > 0L) && any(x < 0L)) 
       stop(paste0("Cannot mix positive and negative values in '", 
-                              argname, "' argument."), call. = FALSE)
+                  argname, "' argument."), call. = FALSE)
     if (all(x > 0L)) {
       if (any(x > k)) 
         stop(paste0("Argument '", argname, 
-                                "' includes values larger than k = ", k, "."), 
+                    "' includes values larger than k = ", k, "."), 
              call. = FALSE)
       x <- is.element(seq_len(k), x)
     }
     else {
       if (any(x < -k)) 
         stop(paste0("Argument '", argname, 
-                                "' includes values larger than k = ", k, "."), 
+                    "' includes values larger than k = ", k, "."), 
              call. = FALSE)
       x <- !is.element(seq_len(k), abs(x))
     }
@@ -2181,19 +2300,20 @@ stop(paste0("Cannot find the object/variable ('",
   if (stoponk0 && !any(x)) 
     stop(paste0("Stopped because k = 0 after subsetting."), 
          call. = FALSE)
+  #
   return(x)
 }
 
 .getsubset <- function (x, subset, col = FALSE, drop = FALSE)  {
   if (is.null(x) || is.null(subset)) 
     return(x)
-  
+  #
   xname <- deparse(substitute(x))
   k <- length(subset)
   if (is.matrix(x) || is.data.frame(x)) {
     if (nrow(x) != k) 
       stop(paste0("Element '", xname, "' is not of length ", 
-                              k, "."), call. = FALSE)
+                  k, "."), call. = FALSE)
     if (col) {
       x <- x[subset, subset, drop = drop]
     }
@@ -2204,14 +2324,18 @@ stop(paste0("Cannot find the object/variable ('",
   else {
     if (length(x) != k) 
       stop(paste0("Element '", xname, "' is not of length ", 
-                              k, "."), call. = FALSE)
+                  k, "."), call. = FALSE)
     x <- x[subset]
   }
   return(x)
 }
 
+# State used by the local exchangeable-interaction fitting code.
+.metafor <- new.env(parent = emptyenv())
+
 .getfromenv <-function (what, element, envir = .metafor, default = NULL)  {
   x <- try(get(what, envir = envir, inherits = FALSE), silent = TRUE)
+  #
   if (inherits(x, "try-error")) {
     return(default)
   }
@@ -2231,132 +2355,161 @@ stop(paste0("Cannot find the object/variable ('",
   }
 }
 
-
 .con.vcov.UN <- function (vars, cors, vccov = FALSE) {
-    dims <- length(vars)
-    if (vccov) {
-        G <- matrix(0, nrow = dims, ncol = dims)
-        G[lower.tri(G)] <- cors
-        G[upper.tri(G)] <- t(G)[upper.tri(G)]
-        diag(G) <- vars
-        return(G)
-    }
-    else {
-        R <- matrix(1, nrow = dims, ncol = dims)
-        R[lower.tri(R)] <- cors
-        R[upper.tri(R)] <- t(R)[upper.tri(R)]
-        S <- diag(sqrt(vars), nrow = dims, ncol = dims)
-        return(S %*% R %*% S)
-    }
+  dims <- length(vars)
+  #
+  if (vccov) {
+    G <- matrix(0, nrow = dims, ncol = dims)
+    G[lower.tri(G)] <- cors
+    G[upper.tri(G)] <- t(G)[upper.tri(G)]
+    diag(G) <- vars
+    #
+    return(G)
+  }
+  else {
+    R <- matrix(1, nrow = dims, ncol = dims)
+    R[lower.tri(R)] <- cors
+    R[upper.tri(R)] <- t(R)[upper.tri(R)]
+    S <- diag(sqrt(vars), nrow = dims, ncol = dims)
+    #
+    return(S %*% R %*% S)
+  }
 }
 
 .con.vcov.UN.chol<- function (vars, covs) {
-    dims <- length(vars)
-    G <- matrix(0, nrow = dims, ncol = dims)
-    G[lower.tri(G)] <- covs
-    diag(G) <- vars
-    return(tcrossprod(G))
+  dims <- length(vars)
+  #
+  G <- matrix(0, nrow = dims, ncol = dims)
+  G[lower.tri(G)] <- covs
+  diag(G) <- vars
+  #
+  return(tcrossprod(G))
 }
-.con.vcov.UNR <- function (var, cors) 
-{
-    dims <- round((1 + sqrt(1 + 8 * length(cors)))/2)
-    G <- matrix(1, nrow = dims, ncol = dims)
-    G[lower.tri(G)] <- cors
-    G[upper.tri(G)] <- t(G)[upper.tri(G)]
-    return(var * G)
+
+.con.vcov.UNR <- function (var, cors) {
+  dims <- round((1 + sqrt(1 + 8 * length(cors)))/2)
+  #
+  G <- matrix(1, nrow = dims, ncol = dims)
+  G[lower.tri(G)] <- cors
+  G[upper.tri(G)] <- t(G)[upper.tri(G)]
+  #
+  return(var * G)
 }
 
 .con.vcov.UNR.chol <- function (var, cors) {
-    dims <- round((1 + sqrt(1 + 8 * length(cors)))/2)
-    G <- matrix(0, nrow = dims, ncol = dims)
-    G[lower.tri(G)] <- cors
-    diag(G) <- 1
-    return(var * tcrossprod(G))
+  dims <- round((1 + sqrt(1 + 8 * length(cors)))/2)
+  #
+  G <- matrix(0, nrow = dims, ncol = dims)
+  G[lower.tri(G)] <- cors
+  diag(G) <- 1
+  #
+  return(var * tcrossprod(G))
 }
+
 .ddf.calc <-function (dfs, X, k, p, mf.s = NULL, mf.g = NULL, mf.h = NULL, 
     beta = TRUE) {
-    
-    if (beta) {
-        if (is.numeric(dfs)) {
-            ddf <- dfs
-            ddf <- .expand1(ddf, p)
-            if (length(ddf) != p) 
-                stop(paste0("Length of the 'dfs' argument (", 
-                  length(dfs), ") does not match the number of model coefficient (", 
-                  p, ")."), call. = FALSE)
-        }
-        if (is.character(dfs) && dfs == "residual") 
-            ddf <- rep(k - p, p)
-        if (is.character(dfs) && dfs == "contain") {
-            if (!is.null(mf.g)) 
-                mf.g <- cbind(inner = apply(mf.g, 1, paste, collapse = " + "), 
-                  outer = mf.g[ncol(mf.g)])
-            if (!is.null(mf.h)) 
-                mf.h <- cbind(inner = apply(mf.h, 1, paste, collapse = " + "), 
-                  outer = mf.h[ncol(mf.h)])
-            s.nlevels <- sapply(mf.s, function(x) length(unique(x)))
-            g.nlevels <- c(length(unique(mf.g[[1]])), length(unique(mf.g[[2]])))
-            h.nlevels <- c(length(unique(mf.h[[1]])), length(unique(mf.h[[2]])))
-            s.ddf <- rep(k, p)
-            g.ddf <- rep(k, p)
-            h.ddf <- rep(k, p)
-            for (j in seq_len(p)) {
-                if (!is.null(mf.s)) {
-                  s.lvl <- sapply(seq_along(mf.s), function(i) all(apply(table(X[, 
-                    j], mf.s[[i]]) > 0, 2, sum) == 1))
-                  if (any(s.lvl)) 
-                    s.ddf[j] <- min(s.nlevels[s.lvl])
-                }
-                if (!is.null(mf.g)) {
-                  g.lvl <- sapply(seq_along(mf.g), function(i) all(apply(table(X[, 
-                    j], mf.g[[i]]) > 0, 2, sum) == 1))
-                  if (any(g.lvl)) 
-                    g.ddf[j] <- min(g.nlevels[g.lvl])
-                }
-                if (!is.null(mf.h)) {
-                  h.lvl <- sapply(seq_along(mf.h), function(i) all(apply(table(X[, 
-                    j], mf.h[[i]]) > 0, 2, sum) == 1))
-                  if (any(h.lvl)) 
-                    h.ddf[j] <- min(h.nlevels[h.lvl])
-                }
-            }
-            ddf <- pmin(s.ddf, g.ddf, h.ddf)
-            ddf <- ddf - p
-        }
-        names(ddf) <- colnames(X)
+  if (beta) {
+    if (is.numeric(dfs)) {
+      ddf <- dfs
+      ddf <- .expand1(ddf, p)
+      if (length(ddf) != p) 
+        stop(paste0("Length of the 'dfs' argument (", 
+                    length(dfs),
+                    ") does not match the number of model coefficient (", 
+                    p, ")."), call. = FALSE)
     }
-    else {
-        if (is.numeric(dfs)) 
-            dfs <- "contain"
-        if (dfs == "residual") 
-            ddf <- k - p
-        if (dfs == "contain") {
-            if (!is.null(mf.s)) 
-                ddf <- length(unique(mf.s))
-            if (!is.null(mf.g)) 
-                ddf <- length(unique(mf.g))
-            if (!is.null(mf.h)) 
-                ddf <- length(unique(mf.h))
-            ddf <- ddf - p
+    #
+    if (is.character(dfs) && dfs == "residual") 
+      ddf <- rep(k - p, p)
+    #
+    if (is.character(dfs) && dfs == "contain") {
+      if (!is.null(mf.g)) 
+        mf.g <- cbind(inner = apply(mf.g, 1, paste, collapse = " + "), 
+                      outer = mf.g[ncol(mf.g)])
+      if (!is.null(mf.h)) 
+        mf.h <- cbind(inner = apply(mf.h, 1, paste, collapse = " + "), 
+                      outer = mf.h[ncol(mf.h)])
+      #
+      s.nlevels <- sapply(mf.s, function(x) length(unique(x)))
+      g.nlevels <- c(length(unique(mf.g[[1]])), length(unique(mf.g[[2]])))
+      h.nlevels <- c(length(unique(mf.h[[1]])), length(unique(mf.h[[2]])))
+      #
+      s.ddf <- rep(k, p)
+      g.ddf <- rep(k, p)
+      h.ddf <- rep(k, p)
+      #
+      for (j in seq_len(p)) {
+        if (!is.null(mf.s)) {
+          s.lvl <- sapply(seq_along(mf.s),
+                          function(i) all(apply(table(X[, j], mf.s[[i]]) > 0,
+                                                2, sum) == 1))
+          if (any(s.lvl)) 
+            s.ddf[j] <- min(s.nlevels[s.lvl])
         }
+        #
+        if (!is.null(mf.g)) {
+          g.lvl <- sapply(seq_along(mf.g),
+                          function(i) all(apply(table(X[, j], mf.g[[i]]) > 0,
+                                                2, sum) == 1))
+          if (any(g.lvl)) 
+            g.ddf[j] <- min(g.nlevels[g.lvl])
+        }
+        #
+        if (!is.null(mf.h)) {
+          h.lvl <- sapply(seq_along(mf.h),
+                          function(i) all(apply(table(X[, j], mf.h[[i]]) > 0,
+                                                2, sum) == 1))
+          if (any(h.lvl)) 
+            h.ddf[j] <- min(h.nlevels[h.lvl])
+        }
+      }
+      #
+      ddf <- pmin(s.ddf, g.ddf, h.ddf)
+      ddf <- ddf - p
     }
-    ddf[ddf < 1] <- 1
-    return(ddf)
+    #
+    names(ddf) <- colnames(X)
+  }
+  else {
+    if (is.numeric(dfs)) 
+      dfs <- "contain"
+    #
+    if (dfs == "residual") 
+      ddf <- k - p
+    #
+    if (dfs == "contain") {
+      if (!is.null(mf.s)) 
+        ddf <- length(unique(mf.s))
+      if (!is.null(mf.g)) 
+        ddf <- length(unique(mf.g))
+      if (!is.null(mf.h)) 
+        ddf <- length(unique(mf.h))
+      ddf <- ddf - p
+    }
+  }
+  #
+  ddf[ddf < 1] <- 1
+  #
+  return(ddf)
 }
 
+#
+# Modified rma.mv() and optimization call for exchangeable interactions
+#
 
-# modified rma.mv and optimization call for exchangeable interactions ################
-rma.mv.exch<-function (yi, V, W, 
+rma.mv.exch <- function (yi, V, W, 
                        mods, data, slab, subset, 
                        random, struct = "CS", 
-                       Z_slope=NULL, tau2B, # NEW arguments not in standard rma.mv
-                       intercept = TRUE, method = "REML", test = "z", dfs = "residual", 
+                       Z_slope=NULL, tau2B, # NEW arguments not in standard rma.mv()
+                       intercept = TRUE, method = "REML",
+                       test = "z", dfs = "residual", 
                        level = 95, btt, R, 
                        Rscale = "cor", sigma2, tau2, rho, gamma2, 
                        phi, cvvc = FALSE, sparse = FALSE, digits, 
-                       control, ...) 
-{
-  # set the level
+                       control, ...) {
+  #
+  # Set the level
+  #
   level<-ifelse(level >= 1, (100 - level)/100, level) # in case it's on a 100 pt scale
   level<-ifelse(level > 0.5, 1 - level, level) 
   
@@ -2455,7 +2608,7 @@ rma.mv.exch<-function (yi, V, W,
         args$dist[[j]] <- as.matrix(args$dist[[j]])
       if (!is.function(args$dist[[j]]) && !is.matrix(args$dist[[j]])) {
         args$dist[[j]] <- charmatch(args$dist[[j]], dist.methods, 
-                                   nomatch = 0)
+                                    nomatch = 0)
         if (args$dist[[j]] == 0) {
           stop("Argument 'dist' must be one of 'euclidean', 'maximum', 'manhattan', or 'gcd'.")
         }
@@ -2560,7 +2713,7 @@ rma.mv.exch<-function (yi, V, W,
     }
   }
   if ((is.vector(V) && length(V) == 1L && V == 0) || (is.vector(V) && 
-                                                       length(V) == k && !anyNA(V) && all(V == 0))) {
+                                                      length(V) == k && !anyNA(V) && all(V == 0))) {
     V0 <- TRUE
   }
   else {
@@ -2584,7 +2737,7 @@ rma.mv.exch<-function (yi, V, W,
     stop(("'V' must be a symmetric matrix."))
   if (nrow(V) != k) 
     stop((paste0("Length of 'yi' (", k, ") and the length/dimensions of 'V' (", 
-                            nrow(V), ") are not the same.")))
+                 nrow(V), ") are not the same.")))
   if (sparse && inherits(V, "matrix")) 
     V <- Matrix(V, sparse = TRUE)
   if (inherits(V, "matrix") && !is.numeric(V)) 
@@ -2608,7 +2761,7 @@ rma.mv.exch<-function (yi, V, W,
       stop("'W' must be a symmetric matrix.")
     if (nrow(A) != k) 
       stop(paste0("Length of 'yi' (", k, ") and length/dimensions of 'W' (", 
-                              nrow(A), ") are not the same."))
+                  nrow(A), ") are not the same."))
     if (sparse && inherits(A, "matrix")) 
       A <- Matrix(A, sparse = TRUE)
     if (inherits(A, "matrix") && !is.numeric(A)) 
@@ -2644,8 +2797,8 @@ rma.mv.exch<-function (yi, V, W,
     stop("Model matrix contains character variables.")
   if (!is.null(mods) && nrow(mods) != k) 
     stop(paste0("Number of rows in the model matrix (", 
-                            nrow(mods), ") do not match the length of the outcome vector (", 
-                            k, ")."))
+                nrow(mods), ") do not match the length of the outcome vector (", 
+                k, ")."))
   if (!is.element(method, c("FE", "EE", "CE")) && !is.null(random)) {
     if (!is.list(random)) 
       random <- list(random)
@@ -2778,7 +2931,7 @@ rma.mv.exch<-function (yi, V, W,
   if (is.element(method, c("FE", "EE", "CE")) && "random" %in% 
       names(mf)) 
     warning((paste0("The 'random' argument is disregaded when method=\"", 
-                                  method, "\".")), call. = FALSE)
+                    method, "\".")), call. = FALSE)
   ids <- seq_len(k)
   if (is.null(slab)) {
     slab <- attr(yi, "slab")
@@ -2794,8 +2947,8 @@ rma.mv.exch<-function (yi, V, W,
       stop("NAs in study labels.")
     if (length(slab) != k) 
       stop(paste0("Length of the 'slab' argument (", 
-                              length(slab), ") does not correspond to the size of the dataset (", 
-                              k, ")."))
+                  length(slab), ") does not correspond to the size of the dataset (", 
+                  k, ")."))
     if (is.factor(slab)) 
       slab <- as.character(slab)
     slab.null <- FALSE
@@ -2839,8 +2992,8 @@ rma.mv.exch<-function (yi, V, W,
     sigma2 <- .expand1(sigma2, sigma2s)
     if (length(sigma2) != sigma2s) 
       stop(paste0("Length of the 'sigma2' argument (", 
-                              length(sigma2), ") does not match the actual number of variance components (", 
-                              sigma2s, ")."))
+                  length(sigma2), ") does not match the actual number of variance components (", 
+                  sigma2s, ")."))
     if (any(sigma2 < 0, na.rm = TRUE)) 
       stop("Specified value(s) of 'sigma2' must be non-negative.")
     s.nlevels <- sapply(mf.s, nlevels)
@@ -2889,10 +3042,10 @@ rma.mv.exch<-function (yi, V, W,
             stop(("No missing values allowed in matrices specified via 'R'."))
           if (any(!is.element(s.levels[[j]], colnames(R[[j]])))) 
             stop((paste0("There are levels in '", 
-                                    s.names[j], "' for which there are no matching rows/columns in the corresponding 'R' matrix.")))
+                         s.names[j], "' for which there are no matching rows/columns in the corresponding 'R' matrix.")))
           if (any(!is.element(colnames(R[[j]]), s.levels[[j]]))) 
             warning((paste0("There are rows/columns in the 'R' matrix for '", 
-                                          s.names[j], "' for which there are no data.")), 
+                            s.names[j], "' for which there are no data.")), 
                     call. = FALSE)
         }
       }
@@ -3020,7 +3173,7 @@ rma.mv.exch<-function (yi, V, W,
       Z.H2 <- Z.H2[not.na, , drop = FALSE]
       k <- length(yi)
       warning((paste(sum(has.na), ifelse(sum(has.na) > 
-                                                         1, "rows", "row"), "with NAs omitted from model fitting.")), 
+                                           1, "rows", "row"), "with NAs omitted from model fitting.")), 
               call. = FALSE)
       attr(yi, "measure") <- measure
       attr(yi, "ni") <- ni
@@ -3117,8 +3270,8 @@ rma.mv.exch<-function (yi, V, W,
     beta.arg <- args$beta
     if (length(beta.arg) != p) 
       stop((paste0("Length of the 'beta' argument (", 
-                              length(beta.arg), ") does not match the actual number of fixed effects (", 
-                              p, ").")))
+                   length(beta.arg), ") does not match the actual number of fixed effects (", 
+                   p, ").")))
     beta.est <- is.na(beta.arg)
   }
   if (withS) {
@@ -3255,8 +3408,8 @@ rma.mv.exch<-function (yi, V, W,
   Y <- as.matrix(yi)
   QE <- NA_real_
   if (!V0) {
-      U <- try(suppressWarnings(chol(chol2inv(chol(V)))), 
-               silent = TRUE)
+    U <- try(suppressWarnings(chol(chol2inv(chol(V)))), 
+             silent = TRUE)
   }
   if (V0 || inherits(U, "try-error") || any(is.infinite(U))) {
     total <- sigma(lm(Y ~ X - 1))^2
@@ -3469,12 +3622,12 @@ rma.mv.exch<-function (yi, V, W,
   if ((isTRUE(cvvc) || cvvc %in% c("varcor", "varcov", "transf") || 
        optbeta) && !requireNamespace(con$hesspack, quietly = TRUE)) 
     stop((paste0("Please install the '", con$hesspack, 
-                            "' package to compute the Hessian.")))
+                 "' package to compute the Hessian.")))
   if (withS) {
     if (length(con$sigma2.init) != sigma2s) 
       stop((paste0("Length of the 'sigma2.init' argument (", 
-                              length(con$sigma2.init), ") does not match the actual number of variance components (", 
-                              sigma2s, ").")))
+                   length(con$sigma2.init), ") does not match the actual number of variance components (", 
+                   sigma2s, ").")))
   }
   else {
     con$sigma2.init <- 0
@@ -3482,8 +3635,8 @@ rma.mv.exch<-function (yi, V, W,
   if (withG) {
     if (length(con$tau2.init) != tau2s) 
       stop((paste0("Length of the 'tau2.init' argument (", 
-                              length(con$tau2.init), ") does not match the actual number of variance components (", 
-                              tau2s, ").")))
+                   length(con$tau2.init), ") does not match the actual number of variance components (", 
+                   tau2s, ").")))
   }
   else {
     con$tau2.init <- 0
@@ -3491,8 +3644,8 @@ rma.mv.exch<-function (yi, V, W,
   if (withG) {
     if (length(con$rho.init) != rhos) 
       stop((paste0("Length of the 'rho.init' argument (", 
-                              length(con$rho.init), ") does not match the actual number of correlations (", 
-                              rhos, ").")))
+                   length(con$rho.init), ") does not match the actual number of correlations (", 
+                   rhos, ").")))
   }
   else {
     con$rho.init <- 0
@@ -3500,8 +3653,8 @@ rma.mv.exch<-function (yi, V, W,
   if (withH) {
     if (length(con$gamma2.init) != gamma2s) 
       stop((paste0("Length of the 'gamma2.init' argument (", 
-                              length(con$gamma2.init), ") does not match the actual number of variance components (", 
-                              gamma2s, ").")))
+                   length(con$gamma2.init), ") does not match the actual number of variance components (", 
+                   gamma2s, ").")))
   }
   else {
     con$gamma2.init <- 0
@@ -3509,8 +3662,8 @@ rma.mv.exch<-function (yi, V, W,
   if (withH) {
     if (length(con$phi.init) != phis) 
       stop((paste0("Length of the 'phi.init' argument (", 
-                              length(con$phi.init), ") does not match the actual number of correlations (", 
-                              phis, ").")))
+                   length(con$phi.init), ") does not match the actual number of correlations (", 
+                   phis, ").")))
   }
   else {
     con$phi.init <- 0
@@ -3518,8 +3671,8 @@ rma.mv.exch<-function (yi, V, W,
   if (withZslope) {
     if (length(con$tau2B.init) != tau2Bs) 
       stop((paste0("Length of the 'tau2B.init' argument (", 
-                              length(con$tau2B.init), ") does not match the actual number of variance components (", 
-                              tau2Bs, ").")))
+                   length(con$tau2B.init), ") does not match the actual number of variance components (", 
+                   tau2Bs, ").")))
   }
   else {
     con$tau2B.init <- 0
@@ -3576,7 +3729,7 @@ rma.mv.exch<-function (yi, V, W,
     if (is.null(parallel$forward)) 
       parallel$forward <- FALSE
     if (is.null(parallel$loginfo)) {
-        parallel$loginfo <- FALSE
+      parallel$loginfo <- FALSE
     }
   }
   if (optbeta || (!is.element(method, c("FE", "EE", "CE")) && 
@@ -3596,8 +3749,8 @@ rma.mv.exch<-function (yi, V, W,
       iteration <- 0
       try(assign("iteration", iteration, envir = .metafor), 
           silent = TRUE)
-        opt.res <- try(suppressWarnings(eval(str2lang(optcall))), 
-                       silent = !verbose)
+      opt.res <- try(suppressWarnings(eval(str2lang(optcall))), 
+                     silent = !verbose)
       if (isTRUE(args$retopt)) 
         return(opt.res)
       opt.res$par <- .chkconv(optimizer = optimizer, opt.res = opt.res, 
@@ -4253,241 +4406,239 @@ rma.mv.exch<-function (yi, V, W,
   time.end <- proc.time()
   res$time <- unname(time.end - time.start)[3]
   if (isTRUE(args$time)) 
-    .print.time(res$time)
+    cat("\nProcessing time: ", round(res$time, 2), " seconds\n", sep = "")
   if (isTRUE(args$time)) 
     cat("\n")
   class(res) <- c("rma.mv", "rma")
   return(res)
 }
 
-
-
-.ll.rma.mv.exch<-function (par, reml, Y, M, A, X, k, pX, D.S, Z.G1, Z.G2, Z.H1, 
-                           Z.slope = NULL, tau2B.arg,tau2Bs,withZslope,   # NEW arguments not in standard .ll.rma.mv
-                           Z.H2, g.Dmat, h.Dmat, sigma2.arg, tau2.arg, rho.arg, gamma2.arg, 
-                           phi.arg, beta.arg, sigma2s, tau2s, rhos, gamma2s, phis, 
-                           withS, withG, withH, struct, g.levels.r, h.levels.r, g.values, 
-                           h.values, sparse, cholesky, nearpd, vctransf, vccov, vccon, 
-                           verbose, digits, REMLf, dofit = FALSE, hessian = FALSE, 
-                           optbeta = FALSE, lambda = 0, intercept = TRUE) 
-{
-  if (optbeta) {
-    beta <- par[1:pX]
-    par <- par[-c(1:pX)]
-  }
-  if (withS) {
-    vars <- par[seq_len(sigma2s)]
-    if (vctransf) {
-      sigma2 <- ifelse(is.na(sigma2.arg), exp(vars), sigma2.arg)
+.ll.rma.mv.exch <-
+  function(par, reml, Y, M, A, X, k, pX, D.S, Z.G1, Z.G2, Z.H1, 
+           Z.slope = NULL, tau2B.arg,tau2Bs,withZslope, # NEW arguments not in standard .ll.rma.mv()
+           Z.H2, g.Dmat, h.Dmat, sigma2.arg, tau2.arg, rho.arg, gamma2.arg, 
+           phi.arg, beta.arg, sigma2s, tau2s, rhos, gamma2s, phis, 
+           withS, withG, withH, struct, g.levels.r, h.levels.r, g.values, 
+           h.values, sparse, cholesky, nearpd, vctransf, vccov, vccon, 
+           verbose, digits, REMLf, dofit = FALSE, hessian = FALSE, 
+           optbeta = FALSE, lambda = 0, intercept = TRUE) {
+    if (optbeta) {
+      beta <- par[1:pX]
+      par <- par[-c(1:pX)]
     }
-    else {
-      sigma2 <- ifelse(is.na(sigma2.arg), vars, sigma2.arg)
-      sigma2[sigma2 < 0] <- 0
-    }
-    sigma2 <- ifelse(sigma2 <= .Machine$double.eps * 10, 
-                     0, sigma2)
-    if (!is.null(vccon) && !is.null(vccon$sigma2)) {
-      for (id in unique(vccon$sigma2)) sigma2[vccon$sigma2 == 
-                                                id] <- mean(sigma2[vccon$sigma2 == id])
-    }
-    for (j in seq_len(sigma2s)) {
-      M <- M + sigma2[j] * D.S[[j]]
-    }
-  }
-  if (withG) {
-    vars <- par[(sigma2s + 1):(sigma2s + tau2s)]
-    cors <- par[(sigma2s + tau2s + 1):(sigma2s + tau2s + 
-                                         rhos)]
-    resG <- .con.E(v = vars, r = cors, v.arg = tau2.arg,
-                   r.arg = rho.arg, Z1 = Z.G1, Z2 = Z.G2, levels.r = g.levels.r,
-                   values = g.values, Dmat = g.Dmat, struct = struct[1],
-                   cholesky = cholesky[1], vctransf = vctransf, vccov = vccov,
-                   nearpd = nearpd, sparse = sparse)
-    tau2 <- resG$v
-    tau2 <- ifelse(tau2 <= .Machine$double.eps * 10, 0, tau2)
-    rho <- resG$r#cors
-    G <- resG$E
-    if (!is.null(vccon)) {
-      if (!is.null(vccon$tau2)) {
-        for (id in unique(vccon$tau2)) tau2[vccon$tau2 == 
-                                              id] <- mean(tau2[vccon$tau2 == id])
+    if (withS) {
+      vars <- par[seq_len(sigma2s)]
+      if (vctransf) {
+        sigma2 <- ifelse(is.na(sigma2.arg), exp(vars), sigma2.arg)
       }
-      if (!is.null(vccon$rho)) {
-        for (id in unique(vccon$rho)) {
-          rho[vccon$rho == id] <- mean(rho[vccon$rho == 
-                                             id])
-        }
+      else {
+        sigma2 <- ifelse(is.na(sigma2.arg), vars, sigma2.arg)
+        sigma2[sigma2 < 0] <- 0
       }
-      resG <- .con.E(v = tau2, r = rho, v.arg = tau2.arg, 
-                     r.arg = rho.arg, Z1 = Z.G1, Z2 = Z.G2, levels.r = g.levels.r, 
-                     values = g.values, Dmat = g.Dmat, struct = struct[1], 
-                     cholesky = FALSE, vctransf = FALSE, vccov = vccov, 
+      sigma2 <- ifelse(sigma2 <= .Machine$double.eps * 10, 
+                       0, sigma2)
+      if (!is.null(vccon) && !is.null(vccon$sigma2)) {
+        for (id in unique(vccon$sigma2)) sigma2[vccon$sigma2 == 
+                                                  id] <- mean(sigma2[vccon$sigma2 == id])
+      }
+      for (j in seq_len(sigma2s)) {
+        M <- M + sigma2[j] * D.S[[j]]
+      }
+    }
+    if (withG) {
+      vars <- par[(sigma2s + 1):(sigma2s + tau2s)]
+      cors <- par[(sigma2s + tau2s + 1):(sigma2s + tau2s + 
+                                           rhos)]
+      resG <- .con.E(v = vars, r = cors, v.arg = tau2.arg,
+                     r.arg = rho.arg, Z1 = Z.G1, Z2 = Z.G2, levels.r = g.levels.r,
+                     values = g.values, Dmat = g.Dmat, struct = struct[1],
+                     cholesky = cholesky[1], vctransf = vctransf, vccov = vccov,
                      nearpd = nearpd, sparse = sparse)
       tau2 <- resG$v
-      rho <- resG$r
+      tau2 <- ifelse(tau2 <= .Machine$double.eps * 10, 0, tau2)
+      rho <- resG$r#cors
       G <- resG$E
+      if (!is.null(vccon)) {
+        if (!is.null(vccon$tau2)) {
+          for (id in unique(vccon$tau2)) tau2[vccon$tau2 == 
+                                                id] <- mean(tau2[vccon$tau2 == id])
+        }
+        if (!is.null(vccon$rho)) {
+          for (id in unique(vccon$rho)) {
+            rho[vccon$rho == id] <- mean(rho[vccon$rho == 
+                                               id])
+          }
+        }
+        resG <- .con.E(v = tau2, r = rho, v.arg = tau2.arg, 
+                       r.arg = rho.arg, Z1 = Z.G1, Z2 = Z.G2, levels.r = g.levels.r, 
+                       values = g.values, Dmat = g.Dmat, struct = struct[1], 
+                       cholesky = FALSE, vctransf = FALSE, vccov = vccov, 
+                       nearpd = nearpd, sparse = sparse)
+        tau2 <- resG$v
+        rho <- resG$r
+        G <- resG$E
+      }
+      M <- M + (Z.G1 %*% G %*% t(Z.G1)) * tcrossprod(Z.G2)
     }
-    M <- M + (Z.G1 %*% G %*% t(Z.G1)) * tcrossprod(Z.G2)
-  }
-  if (withH) {
-    vars <- par[(sigma2s + tau2s + rhos + 1):(sigma2s + 
-                                                tau2s + rhos + gamma2s)]
-    cors <- par[(sigma2s + tau2s + rhos + gamma2s + 1):(sigma2s + 
-                                                          tau2s + rhos + gamma2s + phis)]
-    resH <- .con.E(v = vars, r = cors, v.arg = gamma2.arg, 
-                   r.arg = phi.arg, Z1 = Z.H1, Z2 = Z.H2, levels.r = h.levels.r, 
-                   values = h.values, Dmat = h.Dmat, struct = struct[2], 
-                   cholesky = cholesky[2], vctransf = vctransf, vccov = vccov, 
-                   nearpd = nearpd, sparse = sparse)
-    gamma2 <- resH$v
-    phi <- resH$r
-    H <- resH$E
-    if (!is.null(vccon)) {
-      if (!is.null(vccon$gamma2)) {
-        for (id in unique(vccon$gamma2)) {
-          gamma2[vccon$gamma2 == id] <- mean(gamma2[vccon$gamma2 == 
-                                                      id])
-        }
-      }
-      if (!is.null(vccon$phi)) {
-        for (id in unique(vccon$phi)) {
-          phi[vccon$phi == id] <- mean(phi[vccon$phi == 
-                                             id])
-        }
-      }
-      resH <- .con.E(v = gamma2, r = phi, v.arg = gamma2.arg, 
+    if (withH) {
+      vars <- par[(sigma2s + tau2s + rhos + 1):(sigma2s + 
+                                                  tau2s + rhos + gamma2s)]
+      cors <- par[(sigma2s + tau2s + rhos + gamma2s + 1):(sigma2s + 
+                                                            tau2s + rhos + gamma2s + phis)]
+      resH <- .con.E(v = vars, r = cors, v.arg = gamma2.arg, 
                      r.arg = phi.arg, Z1 = Z.H1, Z2 = Z.H2, levels.r = h.levels.r, 
                      values = h.values, Dmat = h.Dmat, struct = struct[2], 
-                     cholesky = FALSE, vctransf = FALSE, vccov = vccov, 
+                     cholesky = cholesky[2], vctransf = vctransf, vccov = vccov, 
                      nearpd = nearpd, sparse = sparse)
       gamma2 <- resH$v
       phi <- resH$r
       H <- resH$E
-    }
-    M <- M + (Z.H1 %*% H %*% t(Z.H1)) * tcrossprod(Z.H2)
-  }
-  # -----------------------------------------------------------------
-  # NEW BLOCK – handle optional Z.slope random‑effects matrix
-  # -----------------------------------------------------------------
-  if(withZslope){
-    tau2B <- tau2B.arg
-    vars <- par[(sigma2s + tau2s + rhos + gamma2s + phis + 1):(sigma2s + tau2s + rhos + gamma2s + phis + tau2Bs)]
-    if (!is.null(Z.slope)) {
-      n_slope <- ncol(Z.slope)
-      if (!is.null(tau2B.arg)) {
-        
-        if (vctransf) tau2B <- log(tau2B)
+      if (!is.null(vccon)) {
+        if (!is.null(vccon$gamma2)) {
+          for (id in unique(vccon$gamma2)) {
+            gamma2[vccon$gamma2 == id] <- mean(gamma2[vccon$gamma2 == 
+                                                        id])
+          }
+        }
+        if (!is.null(vccon$phi)) {
+          for (id in unique(vccon$phi)) {
+            phi[vccon$phi == id] <- mean(phi[vccon$phi == 
+                                               id])
+          }
+        }
+        resH <- .con.E(v = gamma2, r = phi, v.arg = gamma2.arg, 
+                       r.arg = phi.arg, Z1 = Z.H1, Z2 = Z.H2, levels.r = h.levels.r, 
+                       values = h.values, Dmat = h.Dmat, struct = struct[2], 
+                       cholesky = FALSE, vctransf = FALSE, vccov = vccov, 
+                       nearpd = nearpd, sparse = sparse)
+        gamma2 <- resH$v
+        phi <- resH$r
+        H <- resH$E
       }
-      if (vctransf) {
-        tau2B <- ifelse(is.null(tau2B.arg), exp(vars), tau2B.arg)
-      } else {
-        tau2B <- ifelse(is.null(tau2B.arg), vars, tau2B.arg)
-        tau2B[tau2B < 0] <- 0
+      M <- M + (Z.H1 %*% H %*% t(Z.H1)) * tcrossprod(Z.H2)
+    }
+    # -----------------------------------------------------------------
+    # NEW BLOCK – handle optional Z.slope random‑effects matrix
+    # -----------------------------------------------------------------
+    if(withZslope){
+      tau2B <- tau2B.arg
+      vars <- par[(sigma2s + tau2s + rhos + gamma2s + phis + 1):(sigma2s + tau2s + rhos + gamma2s + phis + tau2Bs)]
+      if (!is.null(Z.slope)) {
+        n_slope <- ncol(Z.slope)
+        if (!is.null(tau2B.arg)) {
+          
+          if (vctransf) tau2B <- log(tau2B)
+        }
+        if (vctransf) {
+          tau2B <- ifelse(is.null(tau2B.arg), exp(vars), tau2B.arg)
+        } else {
+          tau2B <- ifelse(is.null(tau2B.arg), vars, tau2B.arg)
+          tau2B[tau2B < 0] <- 0
+        }
+        tau2B <- ifelse(tau2B <= .Machine$double.eps * 10, 0, tau2B)
+        Gb.slope <- diag(tau2B, n_slope)
+        M <- M + Z.slope %*% Gb.slope %*% t(Z.slope)
       }
-      tau2B <- ifelse(tau2B <= .Machine$double.eps * 10, 0, tau2B)
-      Gb.slope <- diag(tau2B, n_slope)
-      M <- M + Z.slope %*% Gb.slope %*% t(Z.slope)
     }
-  }
-  
-  # -----------------------------------------------------------------
-  # Continue with the original routine (unchanged from here on)
-  # -----------------------------------------------------------------
-  
-  if (!hessian) {
-    pars <- list(sigma2 = if (withS) sigma2 else NULL, tau2 = if (withG) tau2 else NULL, 
-                 rho = if (withG) rho else NULL, gamma2 = if (withH) gamma2 else NULL, 
-                 phi = if (withH) phi else NULL,
-                 tau2B = if (withZslope) tau2B else NULL)
-    try(assign("rma.mv", pars, envir = .metafor), silent = TRUE)
-  }
-  if (nearpd) 
-    M <- as.matrix(nearPD(M)$mat)
-  else {
-    W <- try(suppressWarnings(chol2inv(chol(M))), silent = TRUE)
-  }
-  if (inherits(W, "try-error")) {
-    if (dofit) {
-      stop(("Final variance-covariance matrix is not positive definite."), 
-           call. = FALSE)
+    
+    # -----------------------------------------------------------------
+    # Continue with the original routine (unchanged from here on)
+    # -----------------------------------------------------------------
+    
+    if (!hessian) {
+      pars <- list(sigma2 = if (withS) sigma2 else NULL, tau2 = if (withG) tau2 else NULL, 
+                   rho = if (withG) rho else NULL, gamma2 = if (withH) gamma2 else NULL, 
+                   phi = if (withH) phi else NULL,
+                   tau2B = if (withZslope) tau2B else NULL)
+      try(assign("rma.mv", pars, envir = .metafor), silent = TRUE)
     }
+    if (nearpd) 
+      M <- as.matrix(nearPD(M)$mat)
     else {
-      llval <- -Inf
+      W <- try(suppressWarnings(chol2inv(chol(M))), silent = TRUE)
     }
-  }else {
-    if (!dofit || is.null(A)) {
-      stXWX <- chol2inv(chol(as.matrix(t(X) %*% W %*% 
-                                         X)))
-      if (!optbeta) 
-        beta <- matrix(stXWX %*% crossprod(X, W) %*% 
-                         Y, ncol = 1)
-      beta <- ifelse(is.na(beta.arg), beta, beta.arg)
-      RSS <- as.vector(t(Y - X %*% beta) %*% W %*% (Y - 
-                                                      X %*% beta))
-      if (optbeta && lambda > 0) {
-        if (intercept) {
-          RSS <- RSS + c(lambda * crossprod(beta[-1]))
+    if (inherits(W, "try-error")) {
+      if (dofit) {
+        stop(("Final variance-covariance matrix is not positive definite."), 
+             call. = FALSE)
+      }
+      else {
+        llval <- -Inf
+      }
+    }else {
+      if (!dofit || is.null(A)) {
+        stXWX <- chol2inv(chol(as.matrix(t(X) %*% W %*% 
+                                           X)))
+        if (!optbeta) 
+          beta <- matrix(stXWX %*% crossprod(X, W) %*% 
+                           Y, ncol = 1)
+        beta <- ifelse(is.na(beta.arg), beta, beta.arg)
+        RSS <- as.vector(t(Y - X %*% beta) %*% W %*% (Y - 
+                                                        X %*% beta))
+        if (optbeta && lambda > 0) {
+          if (intercept) {
+            RSS <- RSS + c(lambda * crossprod(beta[-1]))
+          }
+          else {
+            RSS <- RSS + c(lambda * crossprod(beta))
+          }
         }
-        else {
-          RSS <- RSS + c(lambda * crossprod(beta))
+        vb <- stXWX
+      }
+      else {
+        stXAX <- chol2inv(chol(as.matrix(t(X) %*% A %*% 
+                                           X)))
+        beta <- matrix(stXAX %*% crossprod(X, A) %*% Y, 
+                       ncol = 1)
+        beta <- ifelse(is.na(beta.arg), beta, beta.arg)
+        RSS <- as.vector(t(Y - X %*% beta) %*% W %*% (Y - 
+                                                        X %*% beta))
+        if (optbeta && lambda > 0) {
+          if (intercept) {
+            RSS <- RSS + c(lambda * crossprod(beta[-1]))
+          }
+          else {
+            RSS <- RSS + c(lambda * crossprod(beta))
+          }
         }
+        vb <- matrix(stXAX %*% t(X) %*% A %*% M %*% A %*% 
+                       X %*% stXAX, nrow = pX, ncol = pX)
       }
-      vb <- stXWX
-    }
-    else {
-      stXAX <- chol2inv(chol(as.matrix(t(X) %*% A %*% 
-                                         X)))
-      beta <- matrix(stXAX %*% crossprod(X, A) %*% Y, 
-                     ncol = 1)
-      beta <- ifelse(is.na(beta.arg), beta, beta.arg)
-      RSS <- as.vector(t(Y - X %*% beta) %*% W %*% (Y - 
-                                                      X %*% beta))
-      if (optbeta && lambda > 0) {
-        if (intercept) {
-          RSS <- RSS + c(lambda * crossprod(beta[-1]))
+      llvals <- c(NA_real_, NA_real_)
+      if (dofit || !reml) 
+        llvals[1] <- -1/2 * (k) * log(2 * base::pi) - 1/2 * 
+        determinant(M, logarithm = TRUE)$modulus - 1/2 * 
+        RSS
+      if (dofit || reml) 
+        llvals[2] <- -1/2 * (k - pX) * log(2 * base::pi) + 
+        ifelse(REMLf, 1/2 * determinant(crossprod(X), 
+                                        logarithm = TRUE)$modulus, 0) + -1/2 * determinant(M, 
+                                                                                           logarithm = TRUE)$modulus - 1/2 * determinant(crossprod(X, 
+                                                                                                                                                   W) %*% X, logarithm = TRUE)$modulus - 1/2 * 
+        RSS
+      if (dofit) {
+        res <- list(beta = beta, vb = vb, M = M, llvals = llvals)
+        if (withS) 
+          res$sigma2 <- sigma2
+        if (withG) {
+          res$G <- G
+          res$tau2 <- tau2
+          res$rho <- rho
         }
-        else {
-          RSS <- RSS + c(lambda * crossprod(beta))
+        if (withH) {
+          res$H <- H
+          res$gamma2 <- gamma2
+          res$phi <- phi
         }
+        if (withZslope) { 
+          res$Z.slope <- Z.slope
+          res$tau2B <- tau2B 
+        }
+        return(res)
       }
-      vb <- matrix(stXAX %*% t(X) %*% A %*% M %*% A %*% 
-                     X %*% stXAX, nrow = pX, ncol = pX)
+      else {
+        llval <- ifelse(reml, llvals[2], llvals[1])
+      }
     }
-    llvals <- c(NA_real_, NA_real_)
-    if (dofit || !reml) 
-      llvals[1] <- -1/2 * (k) * log(2 * base::pi) - 1/2 * 
-      determinant(M, logarithm = TRUE)$modulus - 1/2 * 
-      RSS
-    if (dofit || reml) 
-      llvals[2] <- -1/2 * (k - pX) * log(2 * base::pi) + 
-      ifelse(REMLf, 1/2 * determinant(crossprod(X), 
-                                      logarithm = TRUE)$modulus, 0) + -1/2 * determinant(M, 
-                                                                                         logarithm = TRUE)$modulus - 1/2 * determinant(crossprod(X, 
-                                                                                                                                                 W) %*% X, logarithm = TRUE)$modulus - 1/2 * 
-      RSS
-    if (dofit) {
-      res <- list(beta = beta, vb = vb, M = M, llvals = llvals)
-      if (withS) 
-        res$sigma2 <- sigma2
-      if (withG) {
-        res$G <- G
-        res$tau2 <- tau2
-        res$rho <- rho
-      }
-      if (withH) {
-        res$H <- H
-        res$gamma2 <- gamma2
-        res$phi <- phi
-      }
-      if (withZslope) { 
-        res$Z.slope <- Z.slope
-        res$tau2B <- tau2B 
-      }
-      return(res)
-    }
-    else {
-      llval <- ifelse(reml, llvals[2], llvals[1])
-    }
+    return(-1 * c(llval))
   }
-  return(-1 * c(llval))
-}

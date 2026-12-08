@@ -48,6 +48,11 @@
 #'   of overall treatment effect, see \code{print.default}.
 #' @param print.se A logical specifying whether standard errors should be
 #'   printed.
+#' @param print.tau2 A logical specifying whether between-study
+#'   variance \eqn{\tau^2} should be printed.
+#' @param print.tau A logical specifying whether \eqn{\tau}, the
+#'   square root of the between-study variance \eqn{\tau^2}, should be
+#'   printed.
 #' @param details.methods A logical specifying whether details on statistical
 #'   methods should be printed.
 #' @param \dots Additional arguments passed to \code{\link[metafor]{rma.mv}}.
@@ -286,7 +291,7 @@ netmetareg.netmeta <- function(x, covar = NULL,
   # Catch covariate
   #
   covar.name <- deparse(substitute(covar))
-  covar.name.internal <- make.names(covar.name) # R/matrix friendly covariate name
+  covar.name.internal <- make.names(covar.name)
   #
   covar <- catch("covar", mc, data, sfsp)
   #
@@ -306,10 +311,10 @@ netmetareg.netmeta <- function(x, covar = NULL,
   #
   trts <- x$trts
   trts.abbr <- treats(x$trts, nchar.trts)
-  trts.abbr <- make.names(trts.abbr)# R/matrix friendly reference treat names
+  trts.abbr <- make.names(trts.abbr)
   #
   reference.group <- trts.abbr[trts == reference.group]
-  reference.group.internal <- make.names(reference.group)# R/matrix friendly reference treat names
+  reference.group.internal <- make.names(reference.group)
   
   dat <- data.frame(studlab = data$.studlab,
                     treat1 = data$.treat1,
@@ -322,9 +327,6 @@ netmetareg.netmeta <- function(x, covar = NULL,
   dat$treat2 <-
     as.character(factor(dat$treat2, levels = trts, labels = trts.abbr))
   #
-  # dat$treat1.internal <- make.names(dat$treat1)# R/matrix friendly treat names
-  # dat$treat2.internal <- make.names(dat$treat2)# R/matrix friendly treat names
-  #
   if (length(unique(c(dat$treat1, dat$treat2))) != length(x$trts))
     stop("Number of treatments changes after replacing whitespaces with '_'.",
          call. = FALSE)
@@ -333,9 +335,6 @@ netmetareg.netmeta <- function(x, covar = NULL,
     stop("Network meta-regression not available for a covariate of ",
          "class 'factor' with more than two categories.",
          call. = FALSE)
-  #
-  # if (is.logical(covar)) # deprecated because model matrix is now constructed manually
-  #  covar <- as.numeric(covar)
   #
   dat[[covar.name.internal]] <- covar
   
@@ -570,59 +569,78 @@ netmetareg.netmeta <- function(x, covar = NULL,
                                    paste(paste0("nonref:", covar.name.internal),
                                          collapse = " + "))))
     } 
-	if(assumption=="exchangeable"){
-      formula.independent_matrix <- as.formula(paste("~ 0 ", if (!is.null(covar)) 
-                                                paste0(" + ", paste(paste0(trts, ":", covar.name.internal), 
-                                                                    collapse = " + "))))
+    if (assumption == "exchangeable") {
+      formula.independent_matrix <-
+        as.formula(
+          paste("~ 0 ", if (!is.null(covar)) 
+            paste0(" + ", paste(paste0(trts, ":", covar.name.internal), 
+                                collapse = " + "))))
     }
   }
   else {
     dat$Ival <- dat$Ival1 - dat$Ival2
-      dat$.comp_ <- paste(pmin(dat$treat1, dat$treat2),
-                          pmax(dat$treat1, dat$treat2),
-                          sep = "_vs_")
-      count_comp <- table(dat$.comp_)
-      # for dev use
-      if (!max.ia) {
-        # Requires at least two observations
-        dat$.comp_ <-
-          ifelse(dat$.comp_ %in% names(count_comp[count_comp >= 2]),
-                 dat$.comp_, "insufficient_data")
-      }
-    if(assumption=="independent"){
+    dat$.comp_ <- paste(pmin(dat$treat1, dat$treat2),
+                        pmax(dat$treat1, dat$treat2),
+                        sep = "_vs_")
+    count_comp <- table(dat$.comp_)
+    #
+    # For dev use
+    #
+    if (!max.ia) {
+      # Requires at least two observations
+      dat$.comp_ <-
+        ifelse(dat$.comp_ %in% names(count_comp[count_comp >= 2]),
+               dat$.comp_, "insufficient_data")
+    }
+    if (assumption == "independent") {
       formula.nmr_default <-
-        as.formula(paste("~ 0 + ", paste(trts, collapse = " + "),
-                         if (!is.null(covar))
-                           paste0("+ .comp_:Ival:", covar.name.internal))
-        )
+        as.formula(
+          paste("~ 0 + ", paste(trts, collapse = " + "),
+                if (!is.null(covar))
+                  paste0("+ .comp_:Ival:", covar.name.internal)))
     }
     else {
       formula.nmr_default <-
-        as.formula(paste("~ 0 + ", paste(trts, collapse = " + "),
-                         if (!is.null(covar))
-                           paste0("+ Ival:", covar.name.internal))
-        )
+        as.formula(
+          paste("~ 0 + ", paste(trts, collapse = " + "),
+                if (!is.null(covar))
+                  paste0("+ Ival:", covar.name.internal)))
     }
-    if(assumption=="exchangeable"){
+    #
+    if (assumption == "exchangeable") {
       stop("exchangeable UMIE not yet implemented")
-      formula.independent_matrix<- as.formula(paste("~ 0 ", if (!is.null(covar)) 
-        paste0("+ .comp_:Ival:", covar.name.internal)))
+      #
+      formula.independent_matrix <-
+        as.formula(
+          paste("~ 0 ", if (!is.null(covar)) 
+            paste0("+ .comp_:Ival:", covar.name.internal)))
     }
   }
   
-  # irrespective of consistency
-  if(assumption=="exchangeable") {
+  # Irrespective of consistency
+  #
+  if (assumption == "exchangeable") {
     Z_slope_matrix <- model.matrix(formula.independent_matrix, data = dat)
-    Z_slope_matrix <- Z_slope_matrix[, grepl("insufficient_data", colnames(Z_slope_matrix)) == FALSE]
-    if (is.factor(covar)) 
-      Z_slope_matrix <- Z_slope_matrix[, !grepl(paste0(levels(covar)[1], "$"), colnames(Z_slope_matrix)), 
-                                       drop = FALSE]
-    else if (is.character(covar)) 
-      Z_slope_matrix <- Z_slope_matrix[, !grepl(paste0(min(covar, na.rm = TRUE), "$"), 
-                                                colnames(Z_slope_matrix)), drop = FALSE]
-    else if (is.logical(covar)) 
-      Z_slope_matrix <- Z_slope_matrix[, !grepl(paste0(as.logical(min(covar)), "$"), 
-                                                colnames(Z_slope_matrix)), drop = FALSE]
+    Z_slope_matrix <-
+      Z_slope_matrix[, grepl("insufficient_data",
+                             colnames(Z_slope_matrix)) == FALSE]
+    #
+    if (is.factor(covar)) {
+      Z_slope_matrix <-
+        Z_slope_matrix[, !grepl(paste0(levels(covar)[1], "$"),
+                                colnames(Z_slope_matrix)), drop = FALSE]
+    }
+    else if (is.character(covar)) {
+      Z_slope_matrix <-
+        Z_slope_matrix[, !grepl(paste0(min(covar, na.rm = TRUE), "$"), 
+                                colnames(Z_slope_matrix)), drop = FALSE]
+      
+    }
+    else if (is.logical(covar)) {
+      Z_slope_matrix <-
+        Z_slope_matrix[, !grepl(paste0(as.logical(min(covar)), "$"), 
+                                colnames(Z_slope_matrix)), drop = FALSE]
+    }
   }
   
   #
@@ -680,7 +698,7 @@ netmetareg.netmeta <- function(x, covar = NULL,
   else
     V <- dat$seTE^2
   
-  if(assumption %in% c("independent", "common")){
+  if (assumption %in% c("independent", "common")) {
     suppressWarnings(
       res <-
         runNN(rma.mv,
@@ -692,17 +710,23 @@ netmetareg.netmeta <- function(x, covar = NULL,
                    method = method.tau,
                    level = 100 * level,
                    ...)))
-    res$tau2B<-0
-  } else{
-    suppressWarnings(res <- runNN(rma.mv.exch, list(yi = dat.TE,
-                                                    V = V,
-                                                    data = dat,
-                                                    mods = formula.nmr,
-                                                    random = as.call(~factor(comparison) |studlab),
-                                                    Z_slope=Z_slope_matrix,
-                                                    rho = 0.5, method = method.tau, level = 100 *level,
-                                                    ...)))
+    #
+    res$tau2B <- 0
   }
+  else {
+    suppressWarnings(
+      res <-
+        runNN(rma.mv.exch,
+              list(yi = dat.TE,
+                   V = V,
+                   data = dat,
+                   mods = formula.nmr,
+                   random = as.call(~factor(comparison) |studlab),
+                   Z_slope=Z_slope_matrix,
+                   rho = 0.5, method = method.tau, level = 100 *level,
+                   ...)))
+  }
+  #
   X <- res$X.f
   rownames(X) <- dat$studlab
   X <- X[rev(do.call(order, as.data.frame(X))), , drop = FALSE]
@@ -761,7 +785,8 @@ print.netmetareg <- function(x,
                              digits.stat = gs("digits.stat"),
                              digits.pval = gs("digits.pval"),
                              print.se = FALSE,
-                             print.tau=TRUE,
+                             print.tau2 = TRUE,
+                             print.tau = TRUE,
                              details.methods = TRUE, ...) {
   
   chkclass(x, "netmetareg")
@@ -771,6 +796,8 @@ print.netmetareg <- function(x,
   chknumeric(digits.stat, min = 0, length = 1)
   chknumeric(digits.pval, min = 0, length = 1)
   chklogical(print.se)
+  chklogical(print.tau2)
+  chklogical(print.tau)
   chklogical(details.methods)
   #
   covar <- x$.netmeta$covar
@@ -813,54 +840,76 @@ print.netmetareg <- function(x,
   dat$pval <- formatPT(dat$pval, digits = digits.pval)
   names(dat)[names(dat) == "pval"] <- "p-value"
   #
-  if(x$.netmeta$assumption%in%c("common","exchangeable") & x$.netmeta$consistency==TRUE){
-    rownames(dat)<-gsub("nonref:",paste0("Non-",x$.netmeta$reference.group,":"),rownames(dat))
+  if (x$.netmeta$assumption %in% c("common","exchangeable") &
+      x$.netmeta$consistency) {
+    rownames(dat) <-
+      gsub("nonref:",
+           paste0("Non-", x$.netmeta$reference.group, ":"), rownames(dat))
   }
-  if( x$.netmeta$consistency==FALSE){
-    rownames(dat)<-gsub("Ival:",paste0("Directionality:"),rownames(dat))
-    rownames(dat)<-gsub("\\.comp_","",rownames(dat))
+  #
+  if (!x$.netmeta$consistency) {
+    rownames(dat) <- gsub("Ival:", "Directionality:", rownames(dat))
+    rownames(dat) <- gsub("\\.comp_", "", rownames(dat))
   }
-  
+  #
   prmatrix(dat, quote = FALSE, right = TRUE, ...)
   #
   # Get rid of warning 'Undefined global functions or variables'
+  #
   comparison <- NULL
-  # add heterogeneity estimators
-  if(print.tau){
-    text.hetstat<-paste0("\nQuantifying heterogeneity:\n")
-    text.hetstat<-paste0(text.hetstat,
-                         formatPT(x=x$tau2,
-                                  lab = TRUE, labval = "tau^2",
-                                  digits = 4,
-                                  lab.NA = "NA"),
-                         # add tau
-                         "; ", formatPT(x=sqrt(x$tau2),
-                                        lab = TRUE, labval = "tau",
-                                        digits = 4,
-                                        lab.NA = "NA")
-    )
-    if(x$.netmeta$assumption%in%c("exchangeable")){
-      text.hetstat<-paste0(text.hetstat,
-                           "; ",
-                           formatPT(x=x$tau2B,
-                                    lab = TRUE, labval = "tau.B^2",
-                                    digits = 4,
-                                    lab.NA = "NA"),
-                           # add tau
-                           "; ", formatPT(x=sqrt(x$tau2B),
-                                          lab = TRUE, labval = "tau.B",
-                                          digits = 4,
-                                          lab.NA = "NA")
-      )
+  #
+  # Add heterogeneity estimators
+  #
+  if (print.tau2 || print.tau) {
+    text.hetstat <- "\nQuantifying heterogeneity:\n"
+    #
+    if (print.tau2)
+      text.hetstat <-
+        paste0(text.hetstat,
+               formatPT(x$tau2,
+                        lab = TRUE, labval = "tau^2",
+                        digits = 4,
+                        lab.NA = "NA"))
+    #
+    if (print.tau)
+      text.hetstat <-
+        paste0(text.hetstat,
+               if (print.tau2) "; ",
+               formatPT(sqrt(x$tau2),
+                        lab = TRUE, labval = "tau",
+                        digits = 4,
+                        lab.NA = "NA"))
+    #
+    if (x$.netmeta$assumption %in% c("exchangeable")) {
+      if (print.tau2)
+        text.hetstat <-
+          paste0(text.hetstat,
+                 "; ",
+                 formatPT(x=x$tau2B,
+                          lab = TRUE, labval = "tau.B^2",
+                          digits = 4,
+                          lab.NA = "NA"))
+      #
+      if (print.tau2)
+        text.hetstat <-
+          paste0(text.hetstat,
+                 "; ",
+                 formatPT(x=sqrt(x$tau2B),
+                          lab = TRUE, labval = "tau.B",
+                          digits = 4,
+                          lab.NA = "NA"))
     }
+    #
     cat(text.hetstat,"\n")
   }
+  #
   if (!is.null(covar) & details.methods) {
     cat("\nDetails on network meta-regression methods:\n")
     #
     if (x$.netmeta$method.tau == "FE"){
       cat("- Common effects model\n")
-    }else{
+    }
+    else{
       cat("- Random effects model\n")
       cat("- Restricted maximum-likelihood estimator for tau^2\n")
     }
@@ -883,19 +932,18 @@ print.netmetareg <- function(x,
     #
     if (x$.netmeta$method.tau == "FE"){
       cat("- Common effects model\n")
-    }else{
+    }
+    else{
       cat("- Random effects model\n")
       cat("- Restricted maximum-likelihood estimator for tau^2\n")
     }
   }
   
-  showlegend<-sum(x$.netmeta$trts!=x$.netmeta$trts.abbr)>0# if any treatment names are modified (shortened or special characters)
+  showlegend <- sum(x$.netmeta$trts != x$.netmeta$trts.abbr) > 0
+  #
   legendabbr(unique(x$.netmeta$trts),
              make.names(treats(x$.netmeta$trts, x$.netmeta$nchar.trts)),
-             condition=showlegend)
-  
-  
-  
+             condition = showlegend)
   #
   invisible(NULL)
 }

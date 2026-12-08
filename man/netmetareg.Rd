@@ -32,6 +32,7 @@ netmetareg(x, ...)
   digits.stat = gs("digits.stat"),
   digits.pval = gs("digits.pval"),
   print.se = FALSE,
+  print.tau2 = TRUE,
   print.tau = TRUE,
   details.methods = TRUE,
   ...
@@ -81,6 +82,13 @@ t-value, see \code{print.default}.}
 of overall treatment effect, see \code{print.default}.}
 
 \item{print.se}{A logical specifying whether standard errors should be
+printed.}
+
+\item{print.tau2}{A logical specifying whether between-study
+variance \eqn{\tau^2} should be printed.}
+
+\item{print.tau}{A logical specifying whether \eqn{\tau}, the
+square root of the between-study variance \eqn{\tau^2}, should be
 printed.}
 
 \item{details.methods}{A logical specifying whether details on statistical
