@@ -59,8 +59,9 @@ jobs:
             ${{ github.event_name == 'workflow_dispatch' &&
                 inputs.meta_source == 'develop' &&
                 'meta=github::guido-s/meta@develop' || '' }}
-            ${{ runner.os == 'Linux' && 'gemtc=?ignore' || '' }}
-            ${{ runner.os == 'Linux' && 'crossnma=?ignore' || '' }}
+            gemtc=?ignore
+            crossnma=?ignore
+          cache-version: "2"
           needs: check
 
       - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
