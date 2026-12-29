@@ -428,6 +428,9 @@ netmetareg.netmeta <- function(x, covar = NULL,
     wo <- c(wo, wo.i)
   }
   #
+  # Keep all pairwise comparisons to calculate covariances in multi-arm studies
+  #
+  dat.all <- dat[, c("studlab", "treat1", "treat2", "seTE")]
   dat <- dat[keep, , drop = FALSE]
   #
   wo <- wo[keep]
@@ -594,10 +597,12 @@ netmetareg.netmeta <- function(x, covar = NULL,
   #
   # Calculate Variance-Covariance matrix
   #
-  if (available.n & (available.events | available.times | (available.sds)))
+  if (sm %in% sm4calcV & available.n &
+      (available.events | available.times | (available.sds)))
     V <- bldiag(lapply(split(dat, dat$studlab), calcV, sm = sm))
   else
-    V <- dat$seTE^2
+    V <- bldiag(lapply(split(dat, dat$studlab), function(x)
+      calcV_pairs(x, dat.all[dat.all$studlab == x$studlab[1], ])))
   #
   suppressWarnings(
     res <-

@@ -1584,7 +1584,7 @@ netmeta <- function(TE, seTE,
       #
       # Calculate Variance-Covariance matrix
       #
-      if (available.n &
+      if (sm %in% sm4calcV & available.n &
           (available.events | available.times | (available.sds))) {
         V <- bldiag(lapply(split(dat.tau, dat.tau$studlab), calcV, sm = sm))
       }

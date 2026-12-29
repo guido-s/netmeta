@@ -66,6 +66,38 @@
 }
 
 
+# Effect measures with a formula for the covariance in calcV()
+#
+sm4calcV <- c("OR", "RR", "RD", "ASD", "MD", "SMD", "IRR", "IRD", "IRSD")
+
+
+# Sampling covariance matrix for selected comparisons 'x' of a study based on
+# the variances of all pairwise comparisons 'x.all' of the same study
+#
+calcV_pairs <- function(x, x.all) {
+  trts <- unique(c(x.all$treat1, x.all$treat2))
+  #
+  # Covariance matrix is singular for redundant comparisons (possible in
+  # netmetareg() with arguments 'direction1' and 'direction2')
+  #
+  if (nrow(x) >= length(trts))
+    return(diag(x$seTE^2, nrow = nrow(x)))
+  #
+  v <- matrix(0, length(trts), length(trts), dimnames = list(trts, trts))
+  v[cbind(x.all$treat1, x.all$treat2)] <- x.all$seTE^2
+  v[cbind(x.all$treat2, x.all$treat1)] <- x.all$seTE^2
+  #
+  t1 <- x$treat1
+  t2 <- x$treat2
+  #
+  V <- (v[t1, t2, drop = FALSE] + v[t2, t1, drop = FALSE] -
+          v[t1, t1, drop = FALSE] - v[t2, t2, drop = FALSE]) / 2
+  dimnames(V) <- NULL
+  #
+  V
+}
+
+
 calcV <- function(x, sm) {
   p2 <- (x$event2[1] + x$incr2[1]) / (x$n2[1] + 2 * x$incr2[1])
   n2 <- x$n2[1] + 2 * x$incr2[1]
