@@ -271,7 +271,7 @@ metabias.netmeta <- function(x,
   ## (5) Test of funnel plot asymmetry
   ##
   ##
-  res <- metabias(m.adj, ...)
+  res <- metabias(m.adj, method.bias = method.bias, ...)
   ##
   res$version.netmeta <- packageDescription("netmeta")$Version
   
