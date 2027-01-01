@@ -6,6 +6,9 @@
   perfectly separated, implementing pull request
   [#47](https://github.com/guido-s/netmeta/pull/47).
 
+* `metabias.netmeta()`: argument `method.bias` is no longer ignored; Egger's test
+  was always conducted.
+
 
 ## netmeta, version 3.9-0 (2026-11-23)
 
